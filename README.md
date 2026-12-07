@@ -31,20 +31,8 @@ qualquer PC UEFI com Intel; em AMD troque `intel-ucode` por `amd-ucode` em
 
 1. **Backup** dos seus arquivos num HD externo ou na nuvem.
 2. Baixe a ISO oficial: <https://archlinux.org/download/> (`archlinux-x86_64.iso`).
-3. **Leve este projeto junto.** O repositório é privado, então a ISO não consegue
-   baixar sem login. Escolha uma opção:
-   - **A · Ventoy (recomendado):** grave o pendrive com o [Ventoy](https://www.ventoy.net)
-     e copie para ele a ISO **e** a pasta do projeto:
-     ```bash
-     git clone https://github.com/brenowiler/arch-hyprland-b1n.git
-     ```
-     depois arraste `archlinux-x86_64.iso` e a pasta `arch-hyprland-b1n` para o pendrive.
-   - **B · Token do GitHub:** crie um *fine-grained token* só leitura, só deste repositório,
-     validade de 1 dia (GitHub → Settings → Developer settings → Fine-grained tokens →
-     Repository access: `arch-hyprland-b1n` → Permissions: Contents *Read-only*).
-     Na ISO o `git clone` pede usuário (`brenowiler`) e senha (cole o token).
-   - **C · Tornar o repositório público** (não há senhas nele): na ISO basta
-     `curl -L https://github.com/brenowiler/arch-hyprland-b1n/archive/main.tar.gz | tar xz`.
+3. Grave a ISO num pendrive (Ventoy, balenaEtcher ou `dd`). O projeto é baixado
+   direto do GitHub durante a instalação, não precisa copiar nada.
 4. Na BIOS da ASUS (**F2** ao ligar):
    - **Secure Boot: Disabled** (a ISO do Arch não é assinada);
    - se na instalação nenhum NVMe aparecer, desative **VMD** (*Advanced → VMD setup menu*).
@@ -62,25 +50,17 @@ Wi-Fi (no cabo, pule):
 iwctl --passphrase 'SENHA_DO_WIFI' station wlan0 connect 'NOME_DA_REDE'
 ```
 
-Pegue o projeto. Opção A (pendrive Ventoy; veja o nome com `lsblk`, normalmente `sdb1` ou `sda1`):
+Baixe o projeto e rode o instalador:
 
 ```bash
-mkdir -p /root/usb && mount /dev/sdb1 /root/usb && cp -r /root/usb/arch-hyprland-b1n /root/ && umount /root/usb
+curl -L https://github.com/brenowiler/arch-hyprland-b1n/archive/main.tar.gz | tar xz -C /root
 ```
-
-Opção B (token):
 
 ```bash
-git clone https://github.com/brenowiler/arch-hyprland-b1n.git /root/arch-hyprland-b1n
+bash /root/arch-hyprland-b1n-main/install.sh
 ```
 
-Rode o instalador:
-
-```bash
-bash /root/arch-hyprland-b1n/install.sh
-```
-
-Ele pergunta: disco (o pendrive em uso não aparece na lista), hostname, usuário, fuso
+Ele pergunta: disco (o pendrive da ISO não aparece na lista), hostname, usuário, fuso
 (`America/Sao_Paulo`), teclado (`br-abnt2`), idioma (`pt_BR.UTF-8`), **senha do disco** e
 **senha do usuário**. Mostra um resumo e só apaga depois que você digitar `APAGAR`.
 Leva uns 20–40 minutos (a maior parte é download e a compilação do AUR).
