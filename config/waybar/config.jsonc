@@ -19,7 +19,7 @@
   "custom/arch": {
     "format": "",
     "tooltip-format": "Apps (Super+Espaço)",
-    "on-click": "fuzzel"
+    "on-click": "~/.local/bin/b1n-menu"
   },
 
   "hyprland/workspaces": {

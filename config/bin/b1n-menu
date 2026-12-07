@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# b1n dark — lançador e listas (fuzzel; se o fuzzel não abrir, rofi com o mesmo visual)
+#   b1n-menu                                         apps (Super+Espaço)
+#   b1n-menu dmenu PROMPT PLACEHOLDER [LINHAS] [LARGURA]   escolhe uma linha do stdin
+fuzzel_ok() { fuzzel --version >/dev/null 2>&1; }
+
+if [[ "${1:-}" != dmenu ]]; then
+    if fuzzel_ok; then exec fuzzel; fi
+    exec rofi -show drun
+fi
+
+prompt="${2:-}" ph="${3:-}" lines="${4:-8}" width="${5:-30}"
+if fuzzel_ok; then
+    exec fuzzel --dmenu --prompt "$prompt" --placeholder "$ph" --lines "$lines" --width "$width"
+fi
+exec rofi -dmenu -i -p "$prompt" -theme-str \
+    "entry { placeholder: \"$ph\"; } listview { lines: $lines; } window { width: ${width}ch; }"

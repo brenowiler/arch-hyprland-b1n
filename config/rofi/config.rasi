@@ -1,0 +1,12 @@
+/* b1n dark — rofi (reserva do fuzzel no Super+Espaço) */
+configuration {
+    modi: "drun,run";
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    font: "IBM Plex Sans 11";
+    terminal: "kitty";
+    drun-display-format: "{name}";
+    display-drun: "";
+    display-run: "";
+}
+@theme "~/.config/rofi/b1n-dark.rasi"

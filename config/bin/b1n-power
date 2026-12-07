@@ -6,7 +6,7 @@ susp=$'  Suspender'
 rebo=$'  Reiniciar'
 poff=$'  Desligar'
 choice="$(printf '%s\n' "$lock" "$quit" "$susp" "$rebo" "$poff" |
-    fuzzel --dmenu --lines 5 --width 24 --prompt '  ' --placeholder 'Energia')" || exit 0
+    "$HOME/.local/bin/b1n-menu" dmenu '  ' 'Energia' 5 24)" || exit 0
 case "$choice" in
     "$lock") hyprlock ;;
     "$quit") hyprctl dispatch 'hl.dsp.exit()' ;;

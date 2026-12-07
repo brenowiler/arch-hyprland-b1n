@@ -12,7 +12,7 @@ Você roda **um script** a partir da ISO oficial do Arch e ele faz o resto:
 | Boot | systemd-boot · `linux` + `linux-lts` (reserva) · microcódigo Intel · swap em zram |
 | Snapshots | **snapper + snap-pac**: snapshot antes e depois de todo `pacman`, 15 guardados |
 | Login | greetd + tuigreet (texto, âmbar/ciano) → Hyprland |
-| Desktop | Hyprland 0.57 (config em Lua) · Waybar · nwg-dock · fuzzel · swaync · hyprlock · kitty · Nautilus |
+| Desktop | Hyprland 0.57 (config em Lua) · Waybar · nwg-dock · fuzzel (rofi de reserva) · swaync · hyprlock · kitty · Nautilus |
 | Sistema | NetworkManager · PipeWire · Bluetooth (blueman) · perfis de energia · gnome-keyring · portais (compartilhar tela no Meet) |
 | Apps (oficiais) | Firefox · DBeaver · Wireshark · qBittorrent |
 | Apps (AUR) | Google Chrome · VS Code · HopToDesk · ícones Kora |
@@ -129,6 +129,13 @@ do sistema, então seus arquivos nunca voltam no tempo junto.
   /opt/b1n-dark/scripts/apply-dotfiles.sh
   ```
   O primeiro original de cada arquivo substituído fica em `~/.local/state/b1n-dark/backup`.
+- **Atualizar o projeto** (correções novas do repositório) e reaplicar:
+  ```bash
+  curl -L https://github.com/brenowiler/arch-hyprland-b1n/archive/main.tar.gz | sudo tar xz -C /opt/b1n-dark --strip-components=1
+  ```
+  ```bash
+  /opt/b1n-dark/scripts/apply-dotfiles.sh
+  ```
 - **Conferir as configs**:
   ```bash
   /opt/b1n-dark/scripts/check.sh --home

@@ -41,10 +41,11 @@ put() { # put ORIGEM DESTINO [modo]
 
 # ------------------------------------------------------------- desktop ---
 step "Hyprland, barra, dock, lançador, notificações e terminal"
-for d in hypr waybar nwg-dock-hyprland fuzzel swaync kitty swappy; do
+for d in hypr waybar nwg-dock-hyprland fuzzel rofi swaync kitty swappy; do
     for f in "$ROOT/config/$d"/*; do put "$f" "$CFG/$d/$(basename "$f")"; done
 done
 sed -i "s/^icon-theme=.*/icon-theme=$ICONS/" "$CFG/fuzzel/fuzzel.ini"
+sed -i "s/icon-theme: \".*\";/icon-theme: \"$ICONS\";/" "$CFG/rofi/config.rasi"
 
 LOCAL="$CFG/hypr/b1n-local.lua"
 if [[ ! -f "$LOCAL" ]]; then
