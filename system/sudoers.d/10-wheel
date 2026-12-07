@@ -1,0 +1,3 @@
+# b1n dark — membros do grupo wheel usam sudo (com senha)
+%wheel ALL=(ALL:ALL) ALL
+Defaults pwfeedback

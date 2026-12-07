@@ -1,0 +1,5 @@
+# AUR — compilados com o yay no fim da instalação (falha aqui não derruba a instalação)
+google-chrome
+visual-studio-code-bin
+hoptodesk-bin
+kora-icon-theme

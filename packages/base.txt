@@ -1,0 +1,27 @@
+# Sistema base — instalado pelo pacstrap. Uma entrada por linha; "#" comenta.
+base
+base-devel
+linux
+linux-lts
+linux-firmware
+sof-firmware
+intel-ucode
+btrfs-progs
+cryptsetup
+dosfstools
+networkmanager
+sudo
+git
+nano
+vim
+man-db
+man-pages
+bash-completion
+reflector
+pacman-contrib
+zram-generator
+snapper
+snap-pac
+fwupd
+thermald
+power-profiles-daemon

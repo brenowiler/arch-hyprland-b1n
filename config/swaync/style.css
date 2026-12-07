@@ -1,0 +1,114 @@
+/* b1n dark — swaync: notificações e central (Super+N). Vidro, cantos retos. */
+* {
+    font-family: "IBM Plex Sans", sans-serif;
+    font-size: 12.5px;
+    border-radius: 0;
+}
+
+.floating-notifications { background: transparent; }
+
+.notification-row { outline: none; margin: 0; padding: 0; }
+.notification-row:focus { background: transparent; }
+
+.notification-row .notification-background {
+    padding: 4px 8px;
+}
+
+.notification-row .notification-background .notification {
+    background: rgba(24, 29, 34, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 0;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+    padding: 0;
+    color: #d5dbe0;
+}
+.notification-row .notification-background .notification.critical { border-left: 2px solid #d0505a; }
+.notification-row .notification-background .notification.normal   { border-left: 2px solid #e0a23a; }
+.notification-row .notification-background .notification.low      { border-left: 2px solid #3a4550; }
+
+.notification-row .notification-background .notification .notification-default-action {
+    padding: 8px 10px;
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.notification-row .notification-background .notification .notification-default-action:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+.notification-row .notification-background .notification .notification-default-action .notification-content .image,
+.notification-row .notification-background .notification .notification-default-action .notification-content .app-icon {
+    border-radius: 0;
+    margin: 4px 10px 4px 0;
+}
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .summary {
+    font-weight: 600; color: #f2f5f7;
+}
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .time {
+    color: #8b97a2; font-size: 11px; margin-right: 22px;
+}
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .body {
+    color: #c4ccd3;
+}
+.notification-row .notification-background .notification .notification-default-action .notification-content progressbar {
+    min-height: 4px; border-radius: 0;
+}
+.notification-row .notification-background .notification .notification-action {
+    border-top: 1px solid #2a323a;
+    border-radius: 0;
+    margin: 0;
+    background: transparent;
+}
+.notification-row .notification-background .notification .notification-action > button {
+    background: transparent; color: #d5dbe0; border-radius: 0; padding: 6px;
+}
+.notification-row .notification-background .notification .notification-action > button:hover,
+.notification-row .notification-background .notification .notification-action:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.close-button {
+    background: transparent;
+    color: #8b97a2;
+    border-radius: 0;
+    margin: 6px;
+    padding: 0;
+    min-width: 20px; min-height: 20px;
+}
+.close-button:hover { background: rgba(208, 80, 90, 0.85); color: #f2f5f7; }
+
+.notification-group { border-radius: 0; }
+.notification-group .notification-group-headers .notification-group-header { color: #c4ccd3; }
+.notification-group .notification-group-buttons button { border-radius: 0; }
+
+/* central de notificações */
+.control-center {
+    background: rgba(24, 29, 34, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 0;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+    color: #d5dbe0;
+    padding: 4px;
+}
+.control-center .control-center-list { background: transparent; }
+.control-center .control-center-list .notification { box-shadow: none; }
+.control-center .control-center-list-placeholder { color: #5c6873; opacity: 1; }
+
+.widget { margin: 6px 8px; }
+
+.widget-title > label { font-size: 14px; font-weight: 600; color: #f2f5f7; }
+.widget-title > button {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid #2a323a;
+    border-radius: 0;
+    color: #d5dbe0;
+    padding: 2px 10px;
+}
+.widget-title > button:hover { background: rgba(224, 162, 58, 0.18); border-color: #e0a23a; }
+
+.widget-dnd label { color: #c4ccd3; }
+.widget-dnd switch { border-radius: 0; background: #2a323a; border: none; }
+.widget-dnd switch:checked { background: #e0a23a; }
+.widget-dnd switch slider { border-radius: 0; background: #d5dbe0; min-width: 16px; min-height: 16px; }
+
+.widget-mpris { background: rgba(255, 255, 255, 0.04); border: 1px solid #2a323a; }
+.widget-mpris button { border-radius: 0; }

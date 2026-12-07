@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# b1n dark — captura de tela (grim + slurp + swappy)
+#   b1n-shot area   Print        seleciona área → abre no swappy (anotar, salvar, copiar)
+#   b1n-shot copy   Ctrl+Print   seleciona área → direto para a área de transferência
+#   b1n-shot full   Shift+Print  tela inteira → arquivo + área de transferência
+set -u
+dir="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Capturas"
+mkdir -p "$dir"
+f="$dir/captura-$(date +%Y%m%d-%H%M%S).png"
+pick() { slurp -d -b 12161966 -c e0a23aff -s e0a23a1a -w 1; }
+
+case "${1:-area}" in
+    area)
+        g="$(pick)" || exit 0
+        grim -g "$g" - | swappy -f - -o "$f" ;;
+    copy)
+        g="$(pick)" || exit 0
+        grim -g "$g" - | wl-copy --type image/png &&
+            notify-send -a Captura -i edit-copy "Área copiada" "Cole com Ctrl+V" ;;
+    full)
+        grim "$f" && wl-copy --type image/png < "$f" &&
+            notify-send -a Captura -i "$f" "Tela capturada" "Salva em $f e copiada" ;;
+    *) echo "uso: b1n-shot area|copy|full" >&2; exit 2 ;;
+esac

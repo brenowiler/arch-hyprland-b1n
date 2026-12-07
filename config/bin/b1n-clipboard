@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# b1n dark — histórico da área de transferência (Super+C)
+sel="$(cliphist list | fuzzel --dmenu --prompt '  ' --placeholder 'Área de transferência' --width 60)" || exit 0
+printf '%s' "$sel" | cliphist decode | wl-copy

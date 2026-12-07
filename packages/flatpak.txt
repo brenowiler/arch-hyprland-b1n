@@ -1,0 +1,7 @@
+# Flathub — instalados no sistema (--system)
+com.discordapp.Discord
+com.github.IsmaelMartinez.teams_for_linux
+com.ktechpit.whatsie
+com.spotify.Client
+org.telegram.desktop
+com.obsproject.Studio

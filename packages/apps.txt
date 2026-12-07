@@ -1,0 +1,6 @@
+# Apps dos repositórios oficiais
+firefox
+dbeaver
+wireshark-qt
+qbittorrent
+flatpak

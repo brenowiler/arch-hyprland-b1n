@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# b1n dark — menu de energia (Super+Esc, botão ⏻ da barra, tecla de energia)
+lock=$'  Bloquear'
+quit=$'  Sair do Hyprland'
+susp=$'  Suspender'
+rebo=$'  Reiniciar'
+poff=$'  Desligar'
+choice="$(printf '%s\n' "$lock" "$quit" "$susp" "$rebo" "$poff" |
+    fuzzel --dmenu --lines 5 --width 24 --prompt '  ' --placeholder 'Energia')" || exit 0
+case "$choice" in
+    "$lock") hyprlock ;;
+    "$quit") hyprctl dispatch 'hl.dsp.exit()' ;;
+    "$susp") pidof hyprlock >/dev/null || { hyprlock & sleep 0.6; }; systemctl suspend ;;
+    "$rebo") systemctl reboot ;;
+    "$poff") systemctl poweroff ;;
+esac

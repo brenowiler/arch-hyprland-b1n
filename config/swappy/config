@@ -1,0 +1,10 @@
+[Default]
+save_dir=$HOME/Imagens/Capturas
+save_filename_format=captura-%Y%m%d-%H%M%S.png
+show_panel=true
+line_size=3
+text_size=16
+text_font=IBM Plex Sans
+paint_mode=rectangle
+early_exit=true
+fill_shape=false

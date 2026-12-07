@@ -1,0 +1,8 @@
+# b1n dark — greetd + tuigreet: login em texto, rápido, com o tema âmbar/ciano.
+# A sessão é sempre o Hyprland (start-hyprland: inicia com o watchdog oficial).
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --time-format '%a %d %b · %H:%M' --remember --asterisks --greeting 'b1n dark · Arch Linux' --width 56 --window-padding 2 --container-padding 2 --theme 'border=yellow;title=yellow;greet=yellow;time=cyan;prompt=cyan;input=white;action=darkgray;button=yellow;text=gray' --cmd start-hyprland"
+user = "greeter"
