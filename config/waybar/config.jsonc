@@ -1,6 +1,6 @@
 // b1n dark — Waybar: barra suspensa de vidro, 28px, cantos retos.
 // Áreas de trabalho à esquerda · data/hora no centro · sistema à direita.
-// Ícones: Font Awesome 6 (otf-font-awesome), escritos como \uXXXX.
+// Ícones: Material Design da JetBrainsMono Nerd Font (todos do mesmo conjunto e tamanho).
 {
   "layer": "top",
   "position": "top",
@@ -59,70 +59,69 @@
     "actions": { "on-scroll-up": "shift_down", "on-scroll-down": "shift_up" }
   },
 
-  "tray": { "icon-size": 15, "spacing": 8, "show-passive-items": false },
+  "tray": { "icon-size": 16, "spacing": 10, "show-passive-items": false },
 
   "pulseaudio": {
-    "format": "{icon} {volume}%",
-    "format-muted": "",
-    "format-bluetooth": " {volume}%",
-    "format-icons": { "default": ["", "", ""], "headphone": "" },
+    "format": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>{icon}</span>  <span color='#8b97a2'>{volume}%</span>",
+    "format-muted": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰝟</span>  <span color='#5c6873'>mudo</span>",
+    "format-bluetooth": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰥰</span>  <span color='#8b97a2'>{volume}%</span>",
+    "format-icons": { "default": ["󰕿", "󰖀", "󰕾"], "headphone": "󰋋" },
     "scroll-step": 5,
     "on-click": "pavucontrol",
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-    "tooltip-format": "{desc} · {volume}%"
+    "tooltip-format": "{desc} · {volume}%\nClique: mixer · Botão direito: mudo · Roda: volume"
   },
 
   "backlight": {
-    "format": " {percent}%",
+    "format": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>{icon}</span>  <span color='#8b97a2'>{percent}%</span>",
+    "format-icons": ["󰃞", "󰃟", "󰃠"],
     "on-scroll-up": "brightnessctl -e4 -n2 set 5%+",
     "on-scroll-down": "brightnessctl -e4 -n2 set 5%-",
-    "tooltip": false
+    "tooltip-format": "Brilho {percent}% · Roda do mouse ou F5/F6"
   },
 
-
-
   "power-profiles-daemon": {
-    "format": "{icon}",
-    "tooltip-format": "Energia: {profile}",
+    "format": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>{icon}</span>",
+    "tooltip-format": "Energia: {profile} · clique para alternar",
     "format-icons": {
-      "default": "",
-      "performance": "",
-      "balanced": "",
-      "power-saver": ""
+      "default": "󰗑",
+      "performance": "󰓅",
+      "balanced": "󰗑",
+      "power-saver": "󰌪"
     }
   },
 
   "battery": {
     "states": { "warning": 25, "critical": 12 },
-    "format": "{icon} {capacity}%",
-    "format-charging": " {capacity}%",
-    "format-plugged": " {capacity}%",
-    "format-icons": ["", "", "", "", ""],
+    "format": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>{icon}</span>  <span color='#8b97a2'>{capacity}%</span>",
+    "format-charging": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰂄</span>  <span color='#8b97a2'>{capacity}%</span>",
+    "format-plugged": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰚥</span>  <span color='#8b97a2'>{capacity}%</span>",
+    "format-icons": ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
     "tooltip-format": "{timeTo} · {power:.1f} W"
   },
 
   "custom/notifications": {
     "exec": "swaync-client -swb",
     "return-type": "json",
-    "format": "{icon}",
+    "format": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>{icon}</span>",
     "format-icons": {
-      "notification": "<span foreground='#e0a23a'><sup>●</sup></span>",
-      "none": "",
-      "dnd-notification": "<span foreground='#e0a23a'><sup>●</sup></span>",
-      "dnd-none": "",
-      "inhibited-notification": "",
-      "inhibited-none": "",
-      "dnd-inhibited-notification": "",
-      "dnd-inhibited-none": ""
+      "notification": "<span foreground='#e0a23a'>󱅫</span>",
+      "none": "󰂜",
+      "dnd-notification": "<span foreground='#e0a23a'>󰪓</span>",
+      "dnd-none": "󰪓",
+      "inhibited-notification": "<span foreground='#e0a23a'>󱅫</span>",
+      "inhibited-none": "󰂜",
+      "dnd-inhibited-notification": "<span foreground='#e0a23a'>󰪓</span>",
+      "dnd-inhibited-none": "󰪓"
     },
     "tooltip": false,
-    "escape": true,
+    "escape": false,
     "on-click": "swaync-client -t -sw",
     "on-click-right": "swaync-client -d -sw"
   },
 
   "custom/power": {
-    "format": "",
+    "format": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰐥</span>",
     "tooltip-format": "Bloquear · Sair · Reiniciar · Desligar",
     "on-click": "~/.local/bin/b1n-power"
   }

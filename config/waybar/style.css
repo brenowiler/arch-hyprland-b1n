@@ -55,14 +55,17 @@ window#waybar.empty #window { background: transparent; }
 
 #tray, #pulseaudio, #backlight, #network, #bluetooth,
 #power-profiles-daemon, #battery, #custom-notifications {
-    padding: 0 7px;
-    color: #c4ccd3;
+    padding: 0 9px;
+    color: #d5dbe0;
 }
 #pulseaudio:hover, #backlight:hover, #network:hover, #bluetooth:hover,
 #power-profiles-daemon:hover, #battery:hover, #custom-notifications:hover {
     background-color: rgba(255, 255, 255, 0.08);
 }
-#tray { padding: 0 8px; }
+/* Bandeja (Wi-Fi, Bluetooth…) | sistema | desligar — separados por linhas finas */
+#tray { padding: 0 12px 0 10px; border-right: 1px solid rgba(255, 255, 255, 0.10); margin: 5px 4px 5px 0; }
+#custom-notifications { padding: 0 10px; }
+#custom-power { border-left: 1px solid rgba(255, 255, 255, 0.10); }
 #tray > .needs-attention { background-color: rgba(208, 80, 90, 0.35); }
 
 #pulseaudio.muted, #network.disconnected, #network.disabled,
@@ -74,5 +77,5 @@ window#waybar.empty #window { background: transparent; }
 #battery.warning:not(.charging) { color: #e3c84a; }
 #battery.critical:not(.charging) { color: #d0505a; }
 
-#custom-power { padding: 0 11px 0 9px; color: #e0a23a; }
+#custom-power { padding: 0 12px 0 11px; margin-left: 4px; color: #e0a23a; }
 #custom-power:hover { background-color: rgba(224, 162, 58, 0.16); }
