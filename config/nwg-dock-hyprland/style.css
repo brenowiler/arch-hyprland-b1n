@@ -1,7 +1,7 @@
 /* b1n dark — dock (nwg-dock-hyprland): vidro, menor, cantos retos.
    O blur vem da regra de camada do Hyprland (namespace nwg-dock). */
 window {
-    background: rgba(30, 36, 42, 0.28);
+    background: rgba(18, 22, 25, 0.52);
     border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 0;
 }

@@ -9,8 +9,8 @@
 }
 
 window#waybar {
-    background-color: rgba(30, 36, 42, 0.30);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background-color: rgba(18, 22, 25, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.10);
     color: #d5dbe0;
 }
 
