@@ -45,6 +45,9 @@ for d in hypr waybar nwg-dock-hyprland fuzzel rofi swaync kitty swappy; do
     for f in "$ROOT/config/$d"/*; do put "$f" "$CFG/$d/$(basename "$f")"; done
 done
 sed -i "s/^icon-theme=.*/icon-theme=$ICONS/" "$CFG/fuzzel/fuzzel.ini"
+# relógio da barra no idioma do sistema (a Waybar não segue o LANG sozinha)
+SYS_LANG="$(sed -n 's/^LANG=//p' /etc/locale.conf 2>/dev/null)"; SYS_LANG="${SYS_LANG:-${LANG:-pt_BR.UTF-8}}"
+sed -i "s/\"locale\": \"[^\"]*\"/\"locale\": \"$SYS_LANG\"/" "$CFG/waybar/config.jsonc"
 sed -i "s/icon-theme: \".*\";/icon-theme: \"$ICONS\";/" "$CFG/rofi/config.rasi"
 
 LOCAL="$CFG/hypr/b1n-local.lua"
@@ -63,7 +66,7 @@ elif [[ -n "$KB_LAYOUT" ]]; then
 fi
 
 for f in "$ROOT"/config/bin/*; do put "$f" "$BIN/$(basename "$f")" 0755; done
-ok "$CFG/{hypr,waybar,nwg-dock-hyprland,fuzzel,swaync,kitty,swappy} · $BIN/b1n-*"
+ok "$CFG/{hypr,waybar,nwg-dock-hyprland,fuzzel,rofi,swaync,kitty,swappy} · $BIN/b1n-*"
 
 # dock: apps fixados (só os instalados; a ordem é a da barra)
 PINNED="$HOME/.cache/nwg-dock-pinned"
