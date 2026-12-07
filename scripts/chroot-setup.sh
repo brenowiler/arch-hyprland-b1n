@@ -89,8 +89,12 @@ install -Dm0644 "$SYS/zram-generator.conf" /etc/systemd/zram-generator.conf
 install -Dm0644 "$ROOT/config/apps/firefox-policies.json" /usr/lib/firefox/distribution/policies.json
 ok "greetd + tuigreet · tampa não suspende · zram · Firefox compacto"
 
+# Wi-Fi ligado já no primeiro boot (sem rfkill/nmcli manual)
+install -Dm0644 "$SYS/NetworkManager.state" /var/lib/NetworkManager/NetworkManager.state
+install -Dm0644 "$SYS/systemd/b1n-wifi-unblock.service" /etc/systemd/system/b1n-wifi-unblock.service
+
 step "Serviços"
-for s in NetworkManager bluetooth greetd fstrim.timer power-profiles-daemon thermald systemd-timesyncd; do
+for s in b1n-wifi-unblock NetworkManager bluetooth greetd fstrim.timer power-profiles-daemon thermald systemd-timesyncd; do
     systemctl enable "$s" >/dev/null 2>&1 && log "$s" || warn "não habilitou $s"
 done
 ok "serviços habilitados"

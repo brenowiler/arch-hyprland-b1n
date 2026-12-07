@@ -221,6 +221,41 @@ EOF
     arch-chroot "$MNT" passwd -l root >/dev/null
     ok "senha definida para $B1N_USER; root bloqueado (use sudo)"
     rm -f "$MNT/root/b1n-install.env"
+    import_wifi
+}
+
+# Redes Wi-Fi conectadas na ISO (iwctl) viram conexões do NetworkManager:
+# o sistema instalado já sobe conectado. Fica no disco criptografado, só root lê.
+import_wifi() {
+    step "Wi-Fi"
+    local f name ssid psk dst n=0
+    shopt -s nullglob
+    for f in /var/lib/iwd/*.psk; do
+        name="$(basename "$f" .psk)"
+        if [[ "$name" == =* ]]; then   # iwd grava SSIDs com caracteres especiais em hex
+            ssid="$(printf '%b' "$(sed 's/../\\x&/g' <<<"${name#=}")")"
+        else
+            ssid="$name"
+        fi
+        psk="$(sed -n 's/^Passphrase=//p' "$f" | head -1)"
+        [[ -n "$psk" ]] || psk="$(sed -n 's/^PreSharedKey=//p' "$f" | head -1)"
+        [[ -n "$ssid" && -n "$psk" ]] || continue
+        dst="$MNT/etc/NetworkManager/system-connections/b1n-wifi-$n.nmconnection"
+        mkdir -p "$(dirname "$dst")"
+        (
+            umask 077
+            printf '%s\n' "[connection]" "id=$ssid" "uuid=$(cat /proc/sys/kernel/random/uuid)" \
+                "type=wifi" "autoconnect=true" "" \
+                "[wifi]" "mode=infrastructure" "ssid=$ssid" "" \
+                "[wifi-security]" "key-mgmt=wpa-psk" "psk=$psk" "" \
+                "[ipv4]" "method=auto" "" "[ipv6]" "method=auto" > "$dst"
+        )
+        chmod 600 "$dst"
+        ok "rede \"$ssid\" copiada da ISO: o sistema já sobe conectado"
+        n=$((n + 1))
+    done
+    shopt -u nullglob
+    [[ $n -gt 0 ]] || log "nenhum Wi-Fi da ISO para copiar (no cabo, ou conecte depois com nmcli)"
 }
 
 finish() {

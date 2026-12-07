@@ -1,0 +1,14 @@
+# b1n dark — o firmware da ASUS (asus-wlan) às vezes sobe com o Wi-Fi bloqueado
+# (rfkill soft block) e o NetworkManager mostra o wlo1 como "não disponível".
+# Desbloqueia antes do NetworkManager em todo boot. Modo avião: tecla F12 / nmcli radio wifi off.
+[Unit]
+Description=b1n dark: desbloqueia o Wi-Fi (rfkill) antes do NetworkManager
+After=systemd-rfkill.service
+Before=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/rfkill unblock wifi
+
+[Install]
+WantedBy=multi-user.target

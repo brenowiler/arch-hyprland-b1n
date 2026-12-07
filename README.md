@@ -66,6 +66,7 @@ Ele pergunta: disco (o pendrive da ISO não aparece na lista), hostname, usuári
 Leva uns 20–40 minutos (a maior parte é download e a compilação do AUR).
 
 No fim: `reboot`, tire o pendrive → senha do disco → login → Hyprland.
+O Wi-Fi conectado na ISO é copiado para o sistema: ele já sobe conectado.
 
 O root fica bloqueado; use `sudo` com a sua senha. O log fica em `/var/log/b1n-install.log`.
 
@@ -99,6 +100,22 @@ Se algum app do AUR ou do Flathub falhou na instalação (internet caiu, AUR for
 
 ```bash
 sudo /opt/b1n-dark/scripts/apps.sh
+```
+
+Wi-Fi sem conexão (ex.: instalou no cabo, ou a rede mudou):
+
+```bash
+nmcli device wifi list
+```
+
+```bash
+nmcli --ask device wifi connect 'NOME_DA_REDE'
+```
+
+Se o `wlo1` aparecer como "não disponível", o rádio está bloqueado (modo avião / firmware ASUS):
+
+```bash
+nmcli radio wifi on && sudo rfkill unblock wifi
 ```
 
 ## 4. Snapshots e como voltar atrás
