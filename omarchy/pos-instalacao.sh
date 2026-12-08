@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Pós-instalação do Omarchy: tema Minimalist + tiling opcional.
+#
+#   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/arch-hyprland-b1n/main/omarchy/pos-instalacao.sh)
+#
+# Opções (sem opção, pergunta o que fazer):
+#   --flutuante   desliga o tiling: todas as áreas de trabalho com janelas flutuantes
+#   --tiling      volta ao tiling padrão do Omarchy (dwindle)
+#   --manter      não mexe no layout, só instala o tema
+#   --sem-tema    não reinstala o tema
+#
+# Usa só os comandos do próprio Omarchy (4.x), então sobrevive às atualizações:
+#   omarchy-theme-install                   clona o tema em ~/.config/omarchy/themes e aplica
+#   omarchy-hyprland-workspace-layout-default  layout padrão das áreas de trabalho
+# Depois, cada área de trabalho ainda pode trocar de layout com Super+L
+# (tiling → flutuante → rolagem).
+set -euo pipefail
+
+THEME_URL="https://github.com/athoulmuwafiq/omarchy-minimalist-theme.git"
+THEME_NAME="minimalist"
+
+c_ok=$'\e[32m' c_warn=$'\e[33m' c_err=$'\e[31m' c_dim=$'\e[2m' c_off=$'\e[0m'
+step() { printf '\n\e[1m==> %s\e[0m\n' "$*"; }
+ok()   { printf '  %s✔%s %s\n' "$c_ok" "$c_off" "$*"; }
+warn() { printf '  %s!%s %s\n' "$c_warn" "$c_off" "$*"; }
+die()  { printf '  %s✖%s %s\n' "$c_err" "$c_off" "$*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# Lê a resposta do teclado mesmo quando o script vem por pipe (curl | bash).
+ask() {
+    local prompt=$1 default=$2 reply
+    if [[ -r /dev/tty ]]; then
+        read -r -p "$prompt" reply </dev/tty || reply=""
+    else
+        reply=""
+    fi
+    printf '%s' "${reply:-$default}"
+}
+
+LAYOUT="" THEME=1
+for arg in "$@"; do
+    case $arg in
+        --flutuante|--floating) LAYOUT=floating ;;
+        --tiling)               LAYOUT=dwindle ;;
+        --manter)               LAYOUT=keep ;;
+        --sem-tema)             THEME=0 ;;
+        -h|--help)
+            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema]"
+            exit 0 ;;
+        *) die "opção desconhecida: $arg (use --help)" ;;
+    esac
+done
+
+# ------------------------------------------------------------------ checagens
+step "Verificando o Omarchy"
+[[ $EUID -ne 0 ]] || die "rode como seu usuário, sem sudo (o tema fica na sua pasta pessoal)"
+have omarchy-theme-install || die "Omarchy não encontrado: este script é para uma instalação do Omarchy"
+have git || die "git não encontrado"
+version=$(omarchy-version 2>/dev/null || true)
+ok "Omarchy ${version:-(versão desconhecida)}"
+if have omarchy-hyprland-workspace-layout-default; then
+    LAYOUT_CMD=1
+else
+    LAYOUT_CMD=0
+    warn "este Omarchy não tem o layout flutuante nativo (precisa do 4.x): atualize com omarchy-update"
+fi
+IN_SESSION=0
+[[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && have hyprctl && IN_SESSION=1
+
+# ---------------------------------------------------------------------- tema
+if (( THEME )); then
+    step "Tema Minimalist (macOS Space Gray / Graphite)"
+    printf '  %s%s%s\n' "$c_dim" "$THEME_URL" "$c_off"
+    # omarchy-theme-install reclona (atualiza) e aplica com omarchy-theme-set
+    if omarchy-theme-install "$THEME_URL"; then
+        ok "tema '$THEME_NAME' instalado e aplicado"
+    else
+        die "falha ao instalar o tema (veja a mensagem acima; conexão com o GitHub?)"
+    fi
+fi
+
+# -------------------------------------------------------------------- layout
+if [[ -z $LAYOUT ]]; then
+    step "Tiling"
+    echo "  Com o tiling desligado, toda janela abre flutuando (em cascata, com barra de"
+    echo "  título para arrastar), como no macOS/Windows. Dá para religar quando quiser."
+    case $(ask "  Desligar o tiling em todas as áreas de trabalho? [S/n] " s) in
+        [nN]*) LAYOUT=keep ;;
+        *)     LAYOUT=floating ;;
+    esac
+fi
+
+if [[ $LAYOUT != keep ]]; then
+    step "Layout padrão: $([[ $LAYOUT == floating ]] && echo 'flutuante (sem tiling)' || echo 'tiling')"
+    (( LAYOUT_CMD )) || die "sem o comando de layout do Omarchy 4.x: rode omarchy-update e tente de novo"
+    if (( IN_SESSION )); then
+        # aplica na hora: áreas vazias seguem o novo padrão; as que já têm janelas
+        # mantêm o layout atual até você trocá-lo (para não bagunçar o que está aberto)
+        omarchy-hyprland-workspace-layout-default "$LAYOUT"
+        ok "aplicado — áreas de trabalho com janelas abertas mantêm o layout atual"
+    else
+        # fora do Hyprland (ex.: TTY): grava a escolha, que vale no próximo login
+        dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layouts"
+        mkdir -p "$dir"
+        printf 'o.workspace_mode({ default = "%s" })\n' "$LAYOUT" > "$dir/default.lua"
+        ok "salvo em $dir/default.lua — vale a partir do próximo login"
+    fi
+fi
+
+step "Pronto"
+cat <<EOF
+  Trocar de tema:            Super + Ctrl + Shift + Espaço
+  Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
+  Religar o tiling geral:    omarchy-hyprland-workspace-layout-default dwindle
+  Desligar de novo:          omarchy-hyprland-workspace-layout-default floating
+EOF

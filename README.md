@@ -185,3 +185,17 @@ themes/b1n-dark, assets/      tema GTK 3/4, cantos retos, paleta Qt, fontes, pap
   KVM): particionamento, LUKS, boot e AUR seguem o guia oficial do Arch, mas a primeira
   execução real é na sua máquina. Se algo falhar, o log está em `/tmp/b1n-install.log`
   (na ISO) e nada além do disco escolhido é tocado.
+
+## Extra: pós-instalação para o Omarchy
+
+Se você usa o [Omarchy](https://omarchy.org) (4.x) em vez deste instalador, `omarchy/pos-instalacao.sh`
+instala o tema [Minimalist](https://github.com/athoulmuwafiq/omarchy-minimalist-theme)
+(Space Gray/Graphite) e, se você quiser, desliga o tiling: todas as janelas passam a abrir
+flutuando, em cascata e com barra de título. Rode como seu usuário, sem sudo:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/arch-hyprland-b1n/main/omarchy/pos-instalacao.sh)
+```
+
+Opções: `--flutuante` (sem tiling), `--tiling` (volta ao padrão), `--manter` (não mexe no layout),
+`--sem-tema`. Depois, `Super + L` ainda troca o layout só da área de trabalho atual.
