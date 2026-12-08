@@ -1,81 +1,82 @@
-/* b1n dark — Waybar: vidro discreto (o blur vem do Hyprland), cantos retos */
+/* b1n dark — Waybar: barra transparente com ilhas de vidro (o blur vem do Hyprland).
+   Cantos retos, borda fina, âmbar como destaque. */
 * {
-    font-family: "IBM Plex Sans", "Font Awesome 6 Free", "Font Awesome 6 Brands", "JetBrainsMono Nerd Font", sans-serif;
+    font-family: "IBM Plex Sans", "JetBrainsMono Nerd Font", "Font Awesome 6 Free", sans-serif;
     font-size: 12.5px;
-    font-weight: 500;
+    font-weight: 600;
     min-height: 0;
     border: none;
     border-radius: 0;
 }
 
-window#waybar {
-    background-color: rgba(18, 22, 25, 0.58);
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    color: #d5dbe0;
-}
+window#waybar { background: transparent; color: #d5dbe0; }
 
 tooltip {
     background-color: rgba(24, 29, 34, 0.97);
     border: 1px solid #2a323a;
     border-radius: 0;
 }
-tooltip label { color: #d5dbe0; }
+tooltip label { color: #d5dbe0; font-weight: 500; }
 
-#custom-arch {
-    padding: 0 10px 0 11px;
-    color: #e0a23a;
-    font-family: "JetBrainsMono Nerd Font";
-    font-size: 14px;
+/* ---- ilhas ---- */
+#custom-arch, #workspaces, #custom-media, #clock,
+#stats, #system, #tray, #session {
+    background-color: rgba(18, 22, 25, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 0 4px;
 }
-#custom-arch:hover { background-color: rgba(255, 255, 255, 0.08); }
 
-#workspaces { margin: 0 2px; }
-#workspaces button {
+/* módulos dentro das ilhas */
+#cpu, #memory, #temperature,
+#pulseaudio, #backlight, #power-profiles-daemon, #battery,
+#custom-notifications, #custom-power, #custom-media {
     padding: 0 8px;
-    color: #8b97a2;
+    color: #d5dbe0;
+}
+#cpu:hover, #memory:hover, #temperature:hover,
+#pulseaudio:hover, #backlight:hover, #power-profiles-daemon:hover, #battery:hover,
+#custom-notifications:hover, #custom-media:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ---- esquerda ---- */
+#custom-arch { padding: 0 12px 0 11px; color: #e0a23a; font-size: 14px; }
+#custom-arch:hover { background-color: rgba(224, 162, 58, 0.16); }
+
+#workspaces { padding: 0 3px; }
+#workspaces button {
+    padding: 0 5px;
+    color: #c4ccd3;
     background: transparent;
-    border-bottom: 2px solid transparent;
     box-shadow: none;
     text-shadow: none;
 }
-#workspaces button:hover { background-color: rgba(255, 255, 255, 0.08); color: #d5dbe0; }
-#workspaces button.active {
-    color: #f2f5f7;
-    background-color: rgba(255, 255, 255, 0.10);
-    border-bottom: 2px solid #e0a23a;
-}
-#workspaces button.empty { color: #5c6873; }
+#workspaces button:hover { background-color: rgba(255, 255, 255, 0.08); color: #f2f5f7; }
+#workspaces button.empty { color: #4f5b66; }
+#workspaces button.active { color: #e0a23a; text-shadow: 0 0 6px rgba(224, 162, 58, 0.75); }
 #workspaces button.urgent { color: #d0505a; }
 
-#window { padding: 0 10px; color: #c4ccd3; }
-window#waybar.empty #window { background: transparent; }
+#custom-media { color: #c4ccd3; font-weight: 500; }
+#custom-media.playing { color: #d5dbe0; }
+#custom-media.paused  { color: #8b97a2; }
 
-#clock { padding: 0 12px; color: #f2f5f7; font-weight: 600; }
+/* ---- centro ---- */
+#clock { padding: 0 14px; color: #f2f5f7; }
 #clock:hover { background-color: rgba(255, 255, 255, 0.08); }
 
-#tray, #pulseaudio, #backlight, #network, #bluetooth,
-#power-profiles-daemon, #battery, #custom-notifications {
-    padding: 0 9px;
-    color: #d5dbe0;
-}
-#pulseaudio:hover, #backlight:hover, #network:hover, #bluetooth:hover,
-#power-profiles-daemon:hover, #battery:hover, #custom-notifications:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-}
-/* Bandeja (Wi-Fi, Bluetooth…) | sistema | desligar — separados por linhas finas */
-#tray { padding: 0 12px 0 10px; border-right: 1px solid rgba(255, 255, 255, 0.10); margin: 5px 4px 5px 0; }
-#custom-notifications { padding: 0 10px; }
-#custom-power { border-left: 1px solid rgba(255, 255, 255, 0.10); }
-#tray > .needs-attention { background-color: rgba(208, 80, 90, 0.35); }
-
-#pulseaudio.muted, #network.disconnected, #network.disabled,
-#bluetooth.off, #bluetooth.disabled { color: #5c6873; }
-#bluetooth.connected { color: #2ec4b6; }
+/* ---- direita ---- */
+#temperature.critical { color: #d0505a; }
+#pulseaudio.muted { color: #5c6873; }
 #power-profiles-daemon.performance { color: #e0a23a; }
 #power-profiles-daemon.power-saver { color: #8fcf4f; }
 #battery.charging, #battery.plugged { color: #8fcf4f; }
 #battery.warning:not(.charging) { color: #e3c84a; }
 #battery.critical:not(.charging) { color: #d0505a; }
 
-#custom-power { padding: 0 12px 0 11px; margin-left: 4px; color: #e0a23a; }
+#tray { padding: 0 10px; }
+#tray > .needs-attention { background-color: rgba(208, 80, 90, 0.35); }
+
+#session { padding: 0; }
+#custom-notifications { padding: 0 10px; }
+#custom-power { padding: 0 12px 0 11px; color: #e0a23a; border-left: 1px solid rgba(255, 255, 255, 0.09); }
 #custom-power:hover { background-color: rgba(224, 162, 58, 0.16); }

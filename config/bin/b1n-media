@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# b1n dark — módulo de música da Waybar: "artista — faixa" do Spotify (ou de outro player).
+# Imprime JSON a cada mudança; texto vazio esconde o módulo quando nada está tocando.
+while true; do
+    playerctl --player=spotify,%any metadata --follow \
+        --format '{{status}}'$'\t''{{artist}}'$'\t''{{title}}'$'\t''{{playerName}}' 2>/dev/null |
+    while IFS=$'\t' read -r status artist title player; do
+        if [[ -z "$title" || "$status" == "Stopped" ]]; then
+            echo '{"text": ""}'
+            continue
+        fi
+        text="$title"; [[ -n "$artist" ]] && text="$artist — $title"
+        jq -cn --arg t "$text" --arg s "$status" --arg p "$player" \
+            '{text: $t, alt: $s, class: ($s | ascii_downcase), tooltip: ($p + ": " + $t)}'
+    done
+    echo '{"text": ""}'
+    sleep 2
+done
