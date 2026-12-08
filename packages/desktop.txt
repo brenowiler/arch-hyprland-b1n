@@ -72,3 +72,7 @@ htop
 btop
 fastfetch
 jq
+# painel rápido de volume/brilho (b1n-quick)
+python-gobject
+gtk3
+gtk-layer-shell

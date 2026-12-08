@@ -67,6 +67,9 @@ fi
 
 for f in "$ROOT"/config/bin/*; do put "$f" "$BIN/$(basename "$f")" 0755; done
 ok "$CFG/{hypr,waybar,nwg-dock-hyprland,fuzzel,rofi,swaync,kitty,swappy} · $BIN/b1n-*"
+if ! python3 -c 'import gi; gi.require_version("GtkLayerShell", "0.1")' 2>/dev/null; then
+    warn "painel de volume/brilho precisa de: sudo pacman -S --needed python-gobject gtk3 gtk-layer-shell"
+fi
 
 # dock: apps fixados (só os instalados; a ordem é a da barra)
 PINNED="$HOME/.cache/nwg-dock-pinned"

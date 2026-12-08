@@ -108,17 +108,19 @@
     "format-bluetooth": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰥰</span>  <span color='#8b97a2'>{volume}%</span>",
     "format-icons": { "default": ["󰕿", "󰖀", "󰕾"], "headphone": "󰋋" },
     "scroll-step": 5,
-    "on-click": "pavucontrol",
+    "on-click": "~/.local/bin/b1n-quick",
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-    "tooltip-format": "{desc} · {volume}%\nClique: mixer · Botão direito: mudo · Roda: volume"
+    "on-click-middle": "pavucontrol",
+    "tooltip-format": "{desc} · {volume}%\nClique: ajustar · Botão direito: mudo · Roda: volume"
   },
 
   "backlight": {
     "format": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>{icon}</span>  <span color='#8b97a2'>{percent}%</span>",
     "format-icons": ["󰃞", "󰃟", "󰃠"],
+    "on-click": "~/.local/bin/b1n-quick",
     "on-scroll-up": "brightnessctl -e4 -n2 set 5%+",
     "on-scroll-down": "brightnessctl -e4 -n2 set 5%-",
-    "tooltip-format": "Brilho {percent}% · Roda do mouse ou F5/F6"
+    "tooltip-format": "Brilho {percent}% · Clique: ajustar · Roda ou F5/F6"
   },
 
   "power-profiles-daemon": {

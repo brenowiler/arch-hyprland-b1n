@@ -14,14 +14,22 @@ HOMECHK=0
 [[ "${1:-}" == "--home" ]] && HOMECHK=1
 
 step "Scripts"
+SH_FILES=() PY_FILES=()
 for f in "$ROOT"/install.sh "$ROOT"/scripts/*.sh "$ROOT"/config/bin/*; do
+    [[ -f "$f" ]] || continue
+    if head -n1 "$f" | grep -q python; then PY_FILES+=("$f"); continue; fi
+    SH_FILES+=("$f")
     bash -n "$f" || bad "sintaxe: $f"
 done
 if have shellcheck; then
-    (cd "$ROOT" && shellcheck -S warning -x install.sh scripts/*.sh config/bin/*) && ok "shellcheck" || bad "shellcheck"
+    (cd "$ROOT" && shellcheck -S warning -x "${SH_FILES[@]}") && ok "shellcheck" || bad "shellcheck"
 else
     log "shellcheck não instalado (sudo pacman -S shellcheck): pulado"
 fi
+
+for f in "${PY_FILES[@]}"; do
+    python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" || bad "sintaxe: $f"
+done
 
 step "JSON"
 for f in "$ROOT"/config/swaync/config.json "$ROOT"/config/apps/*.json; do

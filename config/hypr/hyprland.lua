@@ -181,7 +181,7 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 ---- REGRAS DE CAMADAS ----
 ---------------------------
 -- vidro: barra, dock, lançador e notificações têm fundo translúcido + blur
-local glass = { "waybar", "nwg-dock.*", "launcher", "rofi", "swaync-control-center", "swaync-notification-window" }
+local glass = { "waybar", "nwg-dock.*", "launcher", "rofi", "swaync-control-center", "swaync-notification-window", "b1n-quick" }
 for i, ns in ipairs(glass) do
     hl.layer_rule({
         name  = "b1n-glass-" .. i,
@@ -190,7 +190,7 @@ for i, ns in ipairs(glass) do
         ignore_alpha = 0.05,
     })
 end
-hl.layer_rule({ name = "b1n-launcher-anim", match = { namespace = "^(launcher|rofi)$" }, animation = "fade" })
+hl.layer_rule({ name = "b1n-launcher-anim", match = { namespace = "^(launcher|rofi|b1n-quick)$" }, animation = "fade" })
 hl.layer_rule({ name = "b1n-selection-noanim", match = { namespace = "^(selection|hyprpicker)$" }, no_anim = true })
 
 
