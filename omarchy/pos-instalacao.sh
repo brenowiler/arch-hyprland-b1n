@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pós-instalação do Omarchy: tema Minimalist, Claude Desktop e tiling opcional.
+# Pós-instalação do Omarchy: tema Minimalist, Claude Desktop, apps e tiling opcional.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/arch-hyprland-b1n/main/omarchy/pos-instalacao.sh)
 #
@@ -10,6 +10,11 @@
 #   --sem-tema    não reinstala o tema
 #   --claude      instala o Claude Desktop sem perguntar
 #   --sem-claude  não instala o Claude Desktop
+#   --apps        instala os apps abaixo sem perguntar
+#   --sem-apps    não instala os apps
+#
+# Apps: qBittorrent, Firefox, DBeaver, Wireshark e Telegram (repositório oficial);
+#       VS Code, HopToDesk e Teams (teams-for-linux, cliente não oficial) do AUR.
 #
 # Usa só os comandos do próprio Omarchy (4.x), então sobrevive às atualizações:
 #   omarchy-theme-install                   clona o tema em ~/.config/omarchy/themes e aplica
@@ -41,7 +46,7 @@ ask() {
     printf '%s' "${reply:-$default}"
 }
 
-LAYOUT="" THEME=1 CLAUDE=""
+LAYOUT="" THEME=1 CLAUDE="" APPS=""
 for arg in "$@"; do
     case $arg in
         --flutuante|--floating) LAYOUT=floating ;;
@@ -50,8 +55,10 @@ for arg in "$@"; do
         --sem-tema)             THEME=0 ;;
         --claude)               CLAUDE=1 ;;
         --sem-claude)           CLAUDE=0 ;;
+        --apps)                 APPS=1 ;;
+        --sem-apps)             APPS=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude]"
+            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude] [--apps | --sem-apps]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -122,6 +129,72 @@ else
     else
         ok "pulado"
     fi
+fi
+
+# ---------------------------------------------------------------------- apps
+# repositório oficial: pacote → nome que aparece
+REPO_APPS=(qbittorrent firefox dbeaver wireshark-qt telegram-desktop)
+# AUR: "pacote|nome"
+AUR_APPS=("visual-studio-code-bin|Visual Studio Code" "hoptodesk-bin|HopToDesk" "teams-for-linux-bin|Teams (teams-for-linux)")
+
+installed() { pacman -Q "$1" >/dev/null 2>&1; }
+
+step "Apps"
+echo "  qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, HopToDesk e Teams"
+if [[ -z $APPS ]]; then
+    case $(ask "  Instalar os que faltarem? [S/n] " s) in
+        [nN]*) APPS=0 ;;
+        *)     APPS=1 ;;
+    esac
+fi
+
+if (( APPS )); then
+    failed=()
+
+    missing=()
+    for pkg in "${REPO_APPS[@]}"; do installed "$pkg" || missing+=("$pkg"); done
+    if (( ${#missing[@]} )); then
+        echo "  repositório oficial: ${missing[*]} (pede a senha do sudo)…"
+        if have omarchy-pkg-add; then
+            omarchy-pkg-add "${missing[@]}" || true
+        else
+            sudo pacman -S --needed --noconfirm "${missing[@]}" || true
+        fi
+        for pkg in "${missing[@]}"; do installed "$pkg" || failed+=("$pkg"); done
+    fi
+
+    for entry in "${AUR_APPS[@]}"; do
+        pkg=${entry%%|*} name=${entry#*|}
+        # VS Code também pode estar instalado como "code" (versão open source do repositório)
+        if installed "$pkg" || { [[ $pkg == visual-studio-code-bin ]] && installed code; }; then
+            continue
+        fi
+        echo "  AUR: $name…"
+        if [[ $pkg == visual-studio-code-bin ]] && have omarchy-install-editor-vscode; then
+            # instalador do Omarchy: também liga o chaveiro e o tema do Omarchy no VS Code
+            omarchy-install-editor-vscode >/dev/null 2>&1 || true
+        elif have omarchy-pkg-aur-add; then
+            omarchy-pkg-aur-add "$pkg" || true
+        elif have yay; then
+            yay -S --needed --noconfirm "$pkg" || true
+        fi
+        installed "$pkg" || failed+=("$name")
+    done
+
+    # Wireshark: capturar tráfego sem sudo exige o grupo wireshark
+    if installed wireshark-qt && ! id -nG 2>/dev/null | grep -qw wireshark; then
+        if sudo usermod -aG wireshark "$USER"; then
+            ok "Wireshark: você entrou no grupo wireshark (vale após sair e entrar de novo)"
+        fi
+    fi
+
+    if (( ${#failed[@]} )); then
+        warn "não instalou: ${failed[*]} — tente de novo com --apps (o resto continua)"
+    else
+        ok "apps instalados — abra pelo menu (Super + Espaço)"
+    fi
+else
+    ok "pulado"
 fi
 
 # -------------------------------------------------------------------- layout
