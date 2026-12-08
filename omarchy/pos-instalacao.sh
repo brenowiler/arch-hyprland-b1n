@@ -117,15 +117,36 @@ fi
 if [[ $LAYOUT != keep ]]; then
     step "Layout padrão: $([[ $LAYOUT == floating ]] && echo 'flutuante (sem tiling)' || echo 'tiling')"
     (( LAYOUT_CMD )) || die "sem o comando de layout do Omarchy 4.x: rode omarchy-update e tente de novo"
+    dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layouts"
     if (( IN_SESSION )); then
-        # aplica na hora: áreas vazias seguem o novo padrão; as que já têm janelas
-        # mantêm o layout atual até você trocá-lo (para não bagunçar o que está aberto)
+        # O comando do Omarchy muda o padrão, mas guarda o layout atual das áreas
+        # que já têm janelas (em $dir/N.lua) para não mexer nelas. Aqui o pedido é
+        # "todas": cada uma dessas passa para o novo layout e volta a seguir o padrão.
         omarchy-hyprland-workspace-layout-default "$LAYOUT"
-        ok "aplicado — áreas de trabalho com janelas abertas mantêm o layout atual"
+        converted=0
+        for f in "$dir"/[0-9]*.lua; do
+            [[ -f $f ]] || continue
+            ws=$(basename "$f" .lua)
+            mode=$(sed -n 's/.*mode = "\([a-z]*\)".*/\1/p' "$f")
+            [[ $mode == "$LAYOUT" ]] && { rm -f "$f"; continue; }
+            if hyprctl eval "o.workspace_mode({ workspace = \"$ws\", mode = \"$LAYOUT\" })" >/dev/null 2>&1; then
+                rm -f "$f"
+                converted=$((converted + 1))
+            else
+                warn "área $ws não mudou (troque nela com Super + L)"
+            fi
+        done
+        if (( converted )); then
+            if have omarchy-shell; then omarchy-shell -q omarchy.workspaces refresh 2>/dev/null || true; fi
+            ok "aplicado em todas as áreas de trabalho ($converted já tinham janelas abertas)"
+        else
+            ok "aplicado em todas as áreas de trabalho"
+        fi
     else
-        # fora do Hyprland (ex.: TTY): grava a escolha, que vale no próximo login
-        dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layouts"
+        # fora do Hyprland (ex.: TTY): grava a escolha, que vale no próximo login,
+        # e tira os layouts próprios de áreas antigas para todas seguirem o padrão
         mkdir -p "$dir"
+        rm -f "$dir"/[0-9]*.lua
         printf 'o.workspace_mode({ default = "%s" })\n' "$LAYOUT" > "$dir/default.lua"
         ok "salvo em $dir/default.lua — vale a partir do próximo login"
     fi
@@ -137,6 +158,7 @@ cat <<EOF
   Botões da janela:          −  minimizar (vai para a dock)  □  maximizar
                              ◫  encaixar no tiling  ×  fechar  · duplo clique na barra maximiza
   Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
+  Uma janela ainda em tiling: Super + T solta/encaixa só ela
   Religar o tiling geral:    omarchy-hyprland-workspace-layout-default dwindle
   Desligar de novo:          omarchy-hyprland-workspace-layout-default floating
 EOF
