@@ -344,7 +344,7 @@ class BluetoothPanel(Gtk.Box):
         self.scan_btn.connect("clicked", self.scan)
         actions.pack_start(self.scan_btn, False, False, 0)
         more = flat_button("Configurações…", "link")
-        more.connect("clicked", lambda *_: popup.launch("blueman-manager"))
+        more.connect("clicked", lambda *_: popup.launch("sh", "-c", "blueman-manager; pkill -x blueman-applet"))
         actions.pack_end(more, False, False, 0)
         self.pack_start(actions, False, False, 0)
 

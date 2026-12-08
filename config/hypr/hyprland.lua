@@ -1,7 +1,7 @@
 -- ==========================================================================
 --  b1n dark · Hyprland (configuração em Lua, Hyprland 0.57+)
 --  Cantos retos, borda âmbar de 1px na janela ativa, vidro (blur) na barra,
---  na dock, no lançador e nas notificações.
+--  no lançador e nas notificações.
 --
 --  Ajustes pessoais (monitor, teclado, atalhos extras) vão em
 --  ~/.config/hypr/b1n-local.lua — ele é carregado no fim e nunca é sobrescrito.
@@ -55,7 +55,6 @@ local autostart = {
     "swaybg -m fill -i " .. HOME .. "/.local/share/backgrounds/b1n-dark.jpg",
     "waybar",
     "swaync",
-    "nwg-dock-hyprland -r -x -p bottom -i 34 -mb 8 -nolauncher -s style.css",
     "nm-applet --indicator",
     -- Bluetooth: painel b1n-quick na barra (o blueman-applet ficava duplicado na bandeja)
     "udiskie --smart-tray",
@@ -74,7 +73,7 @@ end)
 hl.config({
     general = {
         gaps_in     = 4,
-        gaps_out    = 8,           -- mesmo respiro da barra suspensa e da dock
+        gaps_out    = 8,           -- mesmo respiro da barra suspensa
         border_size = 1,
         col = {
             active_border   = rgba(c.amber, 0.93),
@@ -180,8 +179,8 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 ---------------------------
 ---- REGRAS DE CAMADAS ----
 ---------------------------
--- vidro: barra, dock, lançador e notificações têm fundo translúcido + blur
-local glass = { "waybar", "nwg-dock.*", "launcher", "rofi", "swaync-control-center", "swaync-notification-window", "b1n-quick" }
+-- vidro: barra, painéis, lançador e notificações têm fundo translúcido + blur
+local glass = { "waybar", "launcher", "rofi", "swaync-control-center", "swaync-notification-window", "b1n-quick" }
 for i, ns in ipairs(glass) do
     hl.layer_rule({
         name  = "b1n-glass-" .. i,
@@ -320,9 +319,8 @@ bind("XF86AudioPrev",  sh("playerctl previous"),   { locked = true })
 bind("XF86AudioPlay",  sh("playerctl play-pause"), { locked = true })
 bind("XF86AudioPause", sh("playerctl play-pause"), { locked = true })
 
--- barra/dock travaram? Super+Shift+W reinicia as duas
-bind(mod .. " + SHIFT + W", sh("pkill -x waybar; pkill -f nwg-dock-hyprland; sleep 0.3; waybar & "
-    .. "nwg-dock-hyprland -r -x -p bottom -i 34 -mb 8 -nolauncher -s style.css &"))
+-- barra travou? Super+Shift+W reinicia
+bind(mod .. " + SHIFT + W", sh("pkill -x waybar; sleep 0.3; waybar &"))
 
 
 ------------------------

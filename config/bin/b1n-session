@@ -19,4 +19,6 @@ gsettings set $g cursor-size 24
 gsettings set org.gnome.desktop.wm.preferences button-layout ':close'
 # Nautilus: lista compacta
 gsettings set org.gnome.nautilus.preferences default-folder-viewer 'list-view' 2>/dev/null
+# Bluetooth fica no painel da barra (b1n-quick): o applet do blueman duplicaria o ícone
+pkill -x blueman-applet 2>/dev/null
 exit 0

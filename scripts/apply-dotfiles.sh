@@ -3,9 +3,9 @@
 #   /opt/b1n-dark/scripts/apply-dotfiles.sh                 aplica/reaplica tudo
 #   /opt/b1n-dark/scripts/apply-dotfiles.sh --kb-layout us --kb-variant intl
 #
-# Hyprland, Waybar, dock, fuzzel, swaync, kitty, hyprlock, swappy, tema GTK 3/4
+# Hyprland, Waybar, fuzzel, swaync, kitty, hyprlock, swappy, tema GTK 3/4
 # (b1n-dark + cantos retos), Qt 5/6 (qt5ct/qt6ct), fontes, papel de parede,
-# atalhos (~/.local/bin/b1n-*), dock com apps fixados e VS Code.
+# atalhos (~/.local/bin/b1n-*) e VS Code.
 # O primeiro original de cada arquivo fica em ~/.local/state/b1n-dark/backup.
 # ~/.config/hypr/b1n-local.lua é seu: criado uma vez, nunca sobrescrito.
 set -Eeuo pipefail
@@ -40,8 +40,8 @@ put() { # put ORIGEM DESTINO [modo]
 }
 
 # ------------------------------------------------------------- desktop ---
-step "Hyprland, barra, dock, lançador, notificações e terminal"
-for d in hypr waybar nwg-dock-hyprland fuzzel rofi swaync kitty swappy; do
+step "Hyprland, barra, lançador, notificações e terminal"
+for d in hypr waybar fuzzel rofi swaync kitty swappy; do
     for f in "$ROOT/config/$d"/*; do put "$f" "$CFG/$d/$(basename "$f")"; done
 done
 sed -i "s/^icon-theme=.*/icon-theme=$ICONS/" "$CFG/fuzzel/fuzzel.ini"
@@ -66,26 +66,14 @@ elif [[ -n "$KB_LAYOUT" ]]; then
 fi
 
 for f in "$ROOT"/config/bin/*; do put "$f" "$BIN/$(basename "$f")" 0755; done
-ok "$CFG/{hypr,waybar,nwg-dock-hyprland,fuzzel,rofi,swaync,kitty,swappy} · $BIN/b1n-*"
+ok "$CFG/{hypr,waybar,fuzzel,rofi,swaync,kitty,swappy} · $BIN/b1n-*"
 if ! python3 -c 'import gi; gi.require_version("GtkLayerShell", "0.1")' 2>/dev/null; then
     warn "painel de volume/brilho precisa de: sudo pacman -S --needed python-gobject gtk3 gtk-layer-shell"
 fi
 
-# dock: apps fixados (só os instalados; a ordem é a da barra)
-PINNED="$HOME/.cache/nwg-dock-pinned"
-if [[ ! -s "$PINNED" ]]; then
-    mkdir -p "$(dirname "$PINNED")"
-    : > "$PINNED"
-    for id in org.gnome.Nautilus google-chrome firefox kitty code org.telegram.desktop \
-              com.discordapp.Discord com.github.IsmaelMartinez.teams_for_linux com.ktechpit.whatsie \
-              com.spotify.Client com.obsproject.Studio io.dbeaver.DBeaver org.wireshark.Wireshark \
-              org.qbittorrent.qBittorrent; do
-        for dir in /usr/share/applications /var/lib/flatpak/exports/share/applications "$DATA/applications"; do
-            if [[ -f "$dir/$id.desktop" ]]; then echo "$id" >> "$PINNED"; break; fi
-        done
-    done
-    ok "dock: $(wc -l < "$PINNED") apps fixados"
-fi
+# Bluetooth: o painel da barra substitui o applet do blueman (que duplicava o ícone)
+mkdir -p "$CFG/autostart"
+printf '[Desktop Entry]\nType=Application\nName=Blueman Applet\nHidden=true\n' > "$CFG/autostart/blueman.desktop"
 
 # ----------------------------------------------------------- GTK 3 e 4 ---
 step "Tema GTK (b1n-dark, cantos retos, ícones $ICONS)"
@@ -162,6 +150,8 @@ if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
     hyprctl reload >/dev/null 2>&1 || true
     pkill -SIGUSR2 -x waybar 2>/dev/null || true
     swaync-client -rs >/dev/null 2>&1 || true
-    log "Hyprland recarregado; a dock relê o estilo com Super+Shift+W"
+    pkill -f nwg-dock-hyprland 2>/dev/null || true     # a dock saiu do projeto
+    pkill -x blueman-applet 2>/dev/null || true        # Bluetooth agora é o painel da barra
+    log "Hyprland recarregado"
 fi
 ok "visual b1n dark aplicado"

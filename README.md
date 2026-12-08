@@ -1,7 +1,7 @@
 # b1n dark · Arch Linux + Hyprland
 
 Instalação limpa do Arch Linux com Hyprland, já com o visual **b1n dark**: barra
-suspensa de vidro, dock de vidro, cantos retos em tudo, borda âmbar na janela ativa,
+suspensa de vidro em ilhas, cantos retos em tudo, borda âmbar na janela ativa,
 paleta grafite/âmbar/ciano, IBM Plex Sans + JetBrains Mono.
 
 Você roda **um script** a partir da ISO oficial do Arch e ele faz o resto:
@@ -12,7 +12,7 @@ Você roda **um script** a partir da ISO oficial do Arch e ele faz o resto:
 | Boot | systemd-boot · `linux` + `linux-lts` (reserva) · microcódigo Intel · swap em zram |
 | Snapshots | **snapper + snap-pac**: snapshot antes e depois de todo `pacman`, 15 guardados |
 | Login | greetd + tuigreet (texto, âmbar/ciano) → Hyprland |
-| Desktop | Hyprland 0.57 (config em Lua) · Waybar · nwg-dock · fuzzel (rofi de reserva) · swaync · hyprlock · kitty · Nautilus |
+| Desktop | Hyprland 0.57 (config em Lua) · Waybar · fuzzel (rofi de reserva) · swaync · hyprlock · kitty · Nautilus |
 | Sistema | NetworkManager · PipeWire · Bluetooth · perfis de energia · gnome-keyring · portais (compartilhar tela no Meet) |
 | Barra | Waybar em ilhas · painéis rápidos de volume, brilho e Bluetooth ao clicar nos ícones (b1n-quick) · música tocando |
 | Apps (oficiais) | Firefox · DBeaver · Wireshark · qBittorrent |
@@ -93,7 +93,7 @@ O root fica bloqueado; use `sudo` com a sua senha. O log fica em `/var/log/b1n-i
 | `Super + Esc` ou botão ⏻ | menu de energia (bloquear, sair, suspender, reiniciar, desligar) |
 | `Print` · `Ctrl + Print` · `Shift + Print` | captura de área (com editor) · área direto para o Ctrl+V · tela inteira |
 | `Super + arrastar` · `Super + botão direito` | mover · redimensionar com o mouse |
-| `Super + Shift + W` | reinicia barra e dock |
+| `Super + Shift + W` | reinicia a barra |
 
 Capturas vão para `~/Imagens/Capturas`. Fechar a tampa não suspende (como no Debian).
 
@@ -158,7 +158,6 @@ do sistema, então seus arquivos nunca voltam no tempo junto.
   ```bash
   /opt/b1n-dark/scripts/check.sh --home
   ```
-- Dock: apps fixados em `~/.cache/nwg-dock-pinned` (um por linha) ou botão direito no ícone.
 
 ## Estrutura
 
@@ -170,7 +169,7 @@ scripts/apply-dotfiles.sh     visual do usuário — pode repetir depois
 scripts/check.sh              validação (scripts, JSON, pacotes, Hyprland, fuzzel)
 packages/*.txt                listas de pacotes (base, desktop, apps, aur, flatpak)
 system/                       greetd, logind, zram, sudoers, mkinitcpio, systemd-boot
-config/                       hypr (Lua), waybar, nwg-dock, fuzzel, swaync, kitty, swappy, b1n-*
+config/                       hypr (Lua), waybar, fuzzel, swaync, kitty, swappy, b1n-*
 themes/b1n-dark, assets/      tema GTK 3/4, cantos retos, paleta Qt, fontes, papel de parede
 ```
 

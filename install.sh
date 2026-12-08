@@ -12,7 +12,7 @@
 #   5. usuário (sudo via wheel), root bloqueado, greetd + tuigreet
 #   6. snapper + snap-pac (snapshot antes/depois de cada pacman)
 #   7. AUR (yay): Chrome, VS Code, HopToDesk, ícones Kora; Flathub: Discord etc.
-#   8. visual b1n dark do usuário (Hyprland, Waybar, dock, tema GTK/Qt)
+#   8. visual b1n dark do usuário (Hyprland, Waybar, tema GTK/Qt)
 #
 # Variáveis opcionais (pulam a pergunta): B1N_DISK, B1N_HOSTNAME, B1N_USER,
 # B1N_TZ, B1N_KEYMAP, B1N_LOCALE. Senhas são sempre digitadas.
