@@ -12,6 +12,8 @@
 # Usa só os comandos do próprio Omarchy (4.x), então sobrevive às atualizações:
 #   omarchy-theme-install                   clona o tema em ~/.config/omarchy/themes e aplica
 #   omarchy-hyprland-workspace-layout-default  layout padrão das áreas de trabalho
+# No modo flutuante as janelas têm barra de título com minimizar, maximizar e
+# fechar (o script instala o plugin e religa a dock, se preciso).
 # Depois, cada área de trabalho ainda pode trocar de layout com Super+L
 # (tiling → flutuante → rolagem).
 set -euo pipefail
@@ -90,6 +92,28 @@ if [[ -z $LAYOUT ]]; then
     esac
 fi
 
+# Janelas flutuantes ganham barra de título com minimizar, maximizar e fechar
+# (plugin omarchy-hyprland-titlebars). Minimizar guarda a janela na dock do
+# Omarchy, que a traz de volta: com a dock desligada o botão não faz nada.
+if [[ $LAYOUT == floating ]]; then
+    step "Barra de título com minimizar, maximizar e fechar"
+    if [[ -f /usr/lib/omarchy-hyprland-titlebars/titlebars.so ]]; then
+        ok "plugin de barra de título já instalado"
+    elif have omarchy-pkg-add; then
+        echo "  instalando omarchy-hyprland-titlebars (pede a senha do sudo)…"
+        if omarchy-pkg-add omarchy-hyprland-titlebars; then
+            ok "plugin de barra de título instalado"
+        else
+            warn "não instalou o plugin: as janelas flutuam, mas sem barra de título"
+        fi
+    else
+        warn "instale o pacote omarchy-hyprland-titlebars para ter a barra de título"
+    fi
+    if have omarchy-dock && [[ $(omarchy-dock visibility 2>/dev/null) == off ]]; then
+        omarchy-dock visibility first-app && ok "dock religada (é onde ficam as janelas minimizadas)"
+    fi
+fi
+
 if [[ $LAYOUT != keep ]]; then
     step "Layout padrão: $([[ $LAYOUT == floating ]] && echo 'flutuante (sem tiling)' || echo 'tiling')"
     (( LAYOUT_CMD )) || die "sem o comando de layout do Omarchy 4.x: rode omarchy-update e tente de novo"
@@ -110,6 +134,8 @@ fi
 step "Pronto"
 cat <<EOF
   Trocar de tema:            Super + Ctrl + Shift + Espaço
+  Botões da janela:          −  minimizar (vai para a dock)  □  maximizar
+                             ◫  encaixar no tiling  ×  fechar  · duplo clique na barra maximiza
   Layout só desta área:      Super + L  (tiling → flutuante → rolagem)
   Religar o tiling geral:    omarchy-hyprland-workspace-layout-default dwindle
   Desligar de novo:          omarchy-hyprland-workspace-layout-default floating

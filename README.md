@@ -191,7 +191,7 @@ themes/b1n-dark, assets/      tema GTK 3/4, cantos retos, paleta Qt, fontes, pap
 Se você usa o [Omarchy](https://omarchy.org) (4.x) em vez deste instalador, `omarchy/pos-instalacao.sh`
 instala o tema [Minimalist](https://github.com/athoulmuwafiq/omarchy-minimalist-theme)
 (Space Gray/Graphite) e, se você quiser, desliga o tiling: todas as janelas passam a abrir
-flutuando, em cascata e com barra de título. Rode como seu usuário, sem sudo:
+flutuando, em cascata, com barra de título e botões de minimizar, maximizar e fechar. Rode como seu usuário, sem sudo:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/arch-hyprland-b1n/main/omarchy/pos-instalacao.sh)
