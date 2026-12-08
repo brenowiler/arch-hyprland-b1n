@@ -188,14 +188,6 @@ themes/b1n-dark, assets/      tema GTK 3/4, cantos retos, paleta Qt, fontes, pap
 
 ## Extra: pós-instalação para o Omarchy
 
-Se você usa o [Omarchy](https://omarchy.org) (4.x) em vez deste instalador, `omarchy/pos-instalacao.sh`
-instala o tema [Minimalist](https://github.com/athoulmuwafiq/omarchy-minimalist-theme)
-(Space Gray/Graphite), o [Claude Desktop](https://claude.com/download) (app oficial da Anthropic, pacote `claude-desktop`), os apps qBittorrent, Firefox, DBeaver, Wireshark, Telegram, VS Code, HopToDesk e Teams (cliente `teams-for-linux`) e, se você quiser, desliga o tiling: todas as janelas passam a abrir
-flutuando, em cascata, com barra de título e botões de minimizar, maximizar e fechar. Rode como seu usuário, sem sudo:
-
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/arch-hyprland-b1n/main/omarchy/pos-instalacao.sh)
-```
-
-Opções: `--flutuante` (sem tiling), `--tiling` (volta ao padrão), `--manter` (não mexe no layout),
-`--sem-tema`, `--claude` / `--sem-claude`, `--apps` / `--sem-apps`. Só instala o que falta. Depois, `Super + L` ainda troca o layout só da área de trabalho atual.
+Usa o [Omarchy](https://omarchy.org) em vez deste instalador? O script de pós-instalação
+(tema Minimalist, Claude Desktop, apps e janelas sem tiling) mudou para o repositório
+[brenowiler/b1n_omarchy](https://github.com/brenowiler/b1n_omarchy).
