@@ -190,7 +190,7 @@ themes/b1n-dark, assets/      tema GTK 3/4, cantos retos, paleta Qt, fontes, pap
 
 Se você usa o [Omarchy](https://omarchy.org) (4.x) em vez deste instalador, `omarchy/pos-instalacao.sh`
 instala o tema [Minimalist](https://github.com/athoulmuwafiq/omarchy-minimalist-theme)
-(Space Gray/Graphite) e, se você quiser, desliga o tiling: todas as janelas passam a abrir
+(Space Gray/Graphite), o [Claude Desktop](https://claude.com/download) (app oficial da Anthropic, pacote `claude-desktop`) e, se você quiser, desliga o tiling: todas as janelas passam a abrir
 flutuando, em cascata, com barra de título e botões de minimizar, maximizar e fechar. Rode como seu usuário, sem sudo:
 
 ```bash
@@ -198,4 +198,4 @@ bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/arch-hyprland-b1n
 ```
 
 Opções: `--flutuante` (sem tiling), `--tiling` (volta ao padrão), `--manter` (não mexe no layout),
-`--sem-tema`. Depois, `Super + L` ainda troca o layout só da área de trabalho atual.
+`--sem-tema`, `--claude` / `--sem-claude`. Depois, `Super + L` ainda troca o layout só da área de trabalho atual.

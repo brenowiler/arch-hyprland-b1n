@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pós-instalação do Omarchy: tema Minimalist + tiling opcional.
+# Pós-instalação do Omarchy: tema Minimalist, Claude Desktop e tiling opcional.
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/brenowiler/arch-hyprland-b1n/main/omarchy/pos-instalacao.sh)
 #
@@ -8,6 +8,8 @@
 #   --tiling      volta ao tiling padrão do Omarchy (dwindle)
 #   --manter      não mexe no layout, só instala o tema
 #   --sem-tema    não reinstala o tema
+#   --claude      instala o Claude Desktop sem perguntar
+#   --sem-claude  não instala o Claude Desktop
 #
 # Usa só os comandos do próprio Omarchy (4.x), então sobrevive às atualizações:
 #   omarchy-theme-install                   clona o tema em ~/.config/omarchy/themes e aplica
@@ -39,15 +41,17 @@ ask() {
     printf '%s' "${reply:-$default}"
 }
 
-LAYOUT="" THEME=1
+LAYOUT="" THEME=1 CLAUDE=""
 for arg in "$@"; do
     case $arg in
         --flutuante|--floating) LAYOUT=floating ;;
         --tiling)               LAYOUT=dwindle ;;
         --manter)               LAYOUT=keep ;;
         --sem-tema)             THEME=0 ;;
+        --claude)               CLAUDE=1 ;;
+        --sem-claude)           CLAUDE=0 ;;
         -h|--help)
-            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema]"
+            echo "uso: pos-instalacao.sh [--flutuante | --tiling | --manter] [--sem-tema] [--claude | --sem-claude]"
             exit 0 ;;
         *) die "opção desconhecida: $arg (use --help)" ;;
     esac
@@ -78,6 +82,45 @@ if (( THEME )); then
         ok "tema '$THEME_NAME' instalado e aplicado"
     else
         die "falha ao instalar o tema (veja a mensagem acima; conexão com o GitHub?)"
+    fi
+fi
+
+# ------------------------------------------------------------ Claude Desktop
+# App oficial da Anthropic para Linux (beta). No Arch ele vem do pacote
+# claude-desktop, que reempacota o .deb oficial de downloads.claude.ai.
+if pacman -Q claude-desktop >/dev/null 2>&1; then
+    step "Claude Desktop"
+    ok "já instalado ($(pacman -Q claude-desktop | cut -d' ' -f2)) — atualiza junto com o sistema"
+else
+    if [[ -z $CLAUDE ]]; then
+        step "Claude Desktop"
+        case $(ask "  Instalar o Claude Desktop (app oficial da Anthropic)? [S/n] " s) in
+            [nN]*) CLAUDE=0 ;;
+            *)     CLAUDE=1 ;;
+        esac
+    else
+        step "Claude Desktop"
+    fi
+    if (( CLAUDE )); then
+        echo "  instalando (pede a senha do sudo)…"
+        if have omarchy-install-ai-claude; then
+            installer=(omarchy-install-ai-claude)        # instalador do próprio Omarchy
+        elif have omarchy-pkg-aur-add; then
+            installer=(omarchy-pkg-aur-add claude-desktop)
+        elif have yay; then
+            installer=(yay -S --needed --noconfirm claude-desktop)
+        else
+            installer=()
+        fi
+        if (( ${#installer[@]} == 0 )); then
+            warn "sem yay para instalar do AUR: instale com 'yay -S claude-desktop'"
+        elif "${installer[@]}" && pacman -Q claude-desktop >/dev/null 2>&1; then
+            ok "Claude Desktop instalado — abra pelo menu de apps (Super + Espaço)"
+        else
+            warn "o Claude Desktop não instalou (veja a mensagem acima); o resto continua"
+        fi
+    else
+        ok "pulado"
     fi
 fi
 
