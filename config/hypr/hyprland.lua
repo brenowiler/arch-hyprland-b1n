@@ -57,7 +57,7 @@ local autostart = {
     "swaync",
     "nwg-dock-hyprland -r -x -p bottom -i 34 -mb 8 -nolauncher -s style.css",
     "nm-applet --indicator",
-    "blueman-applet",
+    -- Bluetooth: painel b1n-quick na barra (o blueman-applet ficava duplicado na bandeja)
     "udiskie --smart-tray",
     "wl-paste --type text --watch cliphist store",
     "wl-paste --type image --watch cliphist store",

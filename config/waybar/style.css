@@ -20,7 +20,7 @@ tooltip label { color: #d5dbe0; font-weight: 500; }
 
 /* ---- ilhas ---- */
 #custom-arch, #workspaces, #custom-media, #clock,
-#stats, #system, #tray, #session {
+#stats, #system, #connect, #session {
     background-color: rgba(18, 22, 25, 0.72);
     border: 1px solid rgba(255, 255, 255, 0.09);
     padding: 0 4px;
@@ -73,7 +73,11 @@ tooltip label { color: #d5dbe0; font-weight: 500; }
 #battery.warning:not(.charging) { color: #e3c84a; }
 #battery.critical:not(.charging) { color: #d0505a; }
 
-#tray { padding: 0 10px; }
+#tray { padding: 0 6px 0 8px; }
+#bluetooth { padding: 0 9px 0 6px; color: #d5dbe0; }
+#bluetooth:hover { background-color: rgba(255, 255, 255, 0.08); }
+#bluetooth.off, #bluetooth.disabled { color: #5c6873; }
+#bluetooth.connected { color: #2ec4b6; }
 #tray > .needs-attention { background-color: rgba(208, 80, 90, 0.35); }
 
 #session { padding: 0; }

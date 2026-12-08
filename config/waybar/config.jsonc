@@ -14,11 +14,12 @@
 
   "modules-left": ["custom/arch", "hyprland/workspaces", "custom/media"],
   "modules-center": ["clock"],
-  // Wi-Fi e Bluetooth ficam na bandeja (nm-applet e blueman): clique abre o menu de redes/dispositivos
-  "modules-right": ["group/stats", "group/system", "tray", "group/session"],
+  // Wi-Fi na bandeja (nm-applet) + Bluetooth (painel b1n-quick): clique abre a lista de redes/dispositivos
+  "modules-right": ["group/stats", "group/system", "group/connect", "group/session"],
 
   "group/stats":   { "orientation": "horizontal", "modules": ["cpu", "memory", "temperature"] },
   "group/system":  { "orientation": "horizontal", "modules": ["pulseaudio", "backlight", "power-profiles-daemon", "battery"] },
+  "group/connect": { "orientation": "horizontal", "modules": ["tray", "bluetooth"] },
   "group/session": { "orientation": "horizontal", "modules": ["custom/notifications", "custom/power"] },
 
   "custom/arch": {
@@ -102,13 +103,28 @@
 
   "tray": { "icon-size": 16, "spacing": 10, "show-passive-items": false },
 
+  "bluetooth": {
+    "format": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰂯</span>",
+    "format-off": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰂲</span>",
+    "format-disabled": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰂲</span>",
+    "format-no-controller": "",
+    "format-connected": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰂱</span>",
+    "tooltip-format": "Bluetooth ligado · nenhum aparelho conectado",
+    "tooltip-format-off": "Bluetooth desligado",
+    "tooltip-format-connected": "Conectado:\n{device_enumerate}",
+    "tooltip-format-enumerate-connected": "{device_alias}",
+    "tooltip-format-enumerate-connected-battery": "{device_alias} · {device_battery_percentage}%",
+    "on-click": "~/.local/bin/b1n-quick bluetooth",
+    "on-click-right": "blueman-manager"
+  },
+
   "pulseaudio": {
     "format": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>{icon}</span>  <span color='#8b97a2'>{volume}%</span>",
     "format-muted": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰝟</span>  <span color='#5c6873'>mudo</span>",
     "format-bluetooth": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>󰥰</span>  <span color='#8b97a2'>{volume}%</span>",
     "format-icons": { "default": ["󰕿", "󰖀", "󰕾"], "headphone": "󰋋" },
     "scroll-step": 5,
-    "on-click": "~/.local/bin/b1n-quick",
+    "on-click": "~/.local/bin/b1n-quick volume",
     "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
     "on-click-middle": "pavucontrol",
     "tooltip-format": "{desc} · {volume}%\nClique: ajustar · Botão direito: mudo · Roda: volume"
@@ -117,7 +133,7 @@
   "backlight": {
     "format": "<span font_family='JetBrainsMono Nerd Font' size='large' rise='-1000'>{icon}</span>  <span color='#8b97a2'>{percent}%</span>",
     "format-icons": ["󰃞", "󰃟", "󰃠"],
-    "on-click": "~/.local/bin/b1n-quick",
+    "on-click": "~/.local/bin/b1n-quick brightness",
     "on-scroll-up": "brightnessctl -e4 -n2 set 5%+",
     "on-scroll-down": "brightnessctl -e4 -n2 set 5%-",
     "tooltip-format": "Brilho {percent}% · Clique: ajustar · Roda ou F5/F6"

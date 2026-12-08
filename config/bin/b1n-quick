@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""b1n dark — painel rápido de volume e brilho, logo abaixo da barra.
+"""b1n dark — painéis rápidos logo abaixo da barra: volume, brilho e Bluetooth.
+
+    b1n-quick volume | brightness | bluetooth
 
 Abre sob o ponteiro (como o menu do Wi-Fi), sem janela. Clicar de novo no
-ícone, apertar Esc ou clicar fora fecha. Usa wpctl (PipeWire) e brightnessctl.
+mesmo ícone, apertar Esc ou clicar fora fecha; clicar em outro ícone troca
+de painel. Usa wpctl (PipeWire), brightnessctl e bluetoothctl (BlueZ).
 """
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
+import threading
 
 import gi
 
@@ -22,14 +27,24 @@ try:
 except (ValueError, ImportError):
     GtkLayerShell = None
 
-WIDTH = 300
+MODES = ("volume", "brightness", "bluetooth")
+WIDTH = {"volume": 290, "brightness": 290, "bluetooth": 320}
 BAR_BOTTOM = 42          # margin-top (6) + altura (30) + respiro (6) da Waybar
 SINK = "@DEFAULT_AUDIO_SINK@"
 PIDFILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "b1n-quick.pid")
+MAC_RE = re.compile(r"^([0-9A-F]{2}[:-]){5}[0-9A-F]{2}$", re.I)
 
 ICON_VOL = ["\U000F057F", "\U000F0580", "\U000F057E"]   # baixo, médio, alto
 ICON_MUTE = "\U000F075F"
 ICON_SUN = ["\U000F00DE", "\U000F00DF", "\U000F00E0"]
+ICON_BT_DEVICE = {
+    "audio-headset": "\U000F02CE", "audio-headphones": "\U000F02CB",
+    "audio-card": "\U000F04C3", "input-mouse": "\U000F037D",
+    "input-keyboard": "\U000F030C", "input-gaming": "\U000F0297",
+    "phone": "\U000F011C", "computer": "\U000F0322",
+    "printer": "\U000F042A", "video-display": "\U000F0379",
+}
+ICON_BT = "\U000F00AF"
 
 CSS = b"""
 window {
@@ -39,6 +54,7 @@ window {
 }
 * { font-family: "IBM Plex Sans", sans-serif; font-size: 12.5px; color: #d5dbe0; }
 .title { color: #8b97a2; font-weight: 600; font-size: 11px; }
+.heading { font-weight: 600; font-size: 13px; color: #f2f5f7; }
 .icon {
     font-family: "JetBrainsMono Nerd Font";
     font-size: 19px;
@@ -46,9 +62,12 @@ window {
     padding: 0; margin: 0;
     background: transparent; border: none; box-shadow: none; border-radius: 0;
 }
-.icon:hover { background-color: rgba(255, 255, 255, 0.08); }
+button.icon:hover { background-color: rgba(255, 255, 255, 0.08); }
 .icon.muted { color: #5c6873; }
 .value { color: #8b97a2; font-weight: 600; min-width: 38px; }
+.dim { color: #8b97a2; }
+.ok { color: #2ec4b6; }
+.err { color: #d0505a; }
 scale { padding: 0 2px; }
 scale trough {
     background-color: #2a323a; min-height: 4px; border: none; border-radius: 0;
@@ -60,9 +79,15 @@ scale slider {
     min-width: 12px; min-height: 12px; margin: -5px 0;
 }
 scale slider:hover { background-color: #e0a23a; }
+.device {
+    background: transparent; border: none; box-shadow: none; border-radius: 0;
+    padding: 2px 4px;
+}
+.device:hover { background-color: rgba(255, 255, 255, 0.07); }
+.device.connected .icon, .device.connected .name { color: #2ec4b6; }
 .link {
     background: transparent; border: none; box-shadow: none; border-radius: 0;
-    color: #8b97a2; padding: 4px 6px;
+    padding: 4px 6px;
 }
 .link label { color: #8b97a2; }
 .link:hover label { color: #e0a23a; }
@@ -71,34 +96,81 @@ separator { background-color: rgba(255, 255, 255, 0.08); min-height: 1px; }
 """
 
 
-def run(*cmd):
+# ------------------------------------------------------------------ utilidades
+def run(*cmd, timeout=3):
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=2).stdout.strip()
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return ""
 
 
-def toggle_existing():
-    """Se já há um painel aberto, fecha ele e sai (o clique funciona como liga/desliga)."""
+def background(work, done):
+    """Roda work() numa thread e entrega o resultado a done() na thread da interface."""
+    def worker():
+        result = work()
+        GLib.idle_add(lambda: done(result) and False)
+    threading.Thread(target=worker, daemon=True).start()
+
+
+def level_icon(icons, value):
+    return icons[min(len(icons) - 1, value * len(icons) // 101)]
+
+
+def label(text, *classes, xalign=0.0):
+    w = Gtk.Label(label=text, xalign=xalign)
+    for c in classes:
+        w.get_style_context().add_class(c)
+    return w
+
+
+def flat_button(child_or_text, *classes):
+    b = Gtk.Button(label=child_or_text) if isinstance(child_or_text, str) else Gtk.Button()
+    if not isinstance(child_or_text, str):
+        b.add(child_or_text)
+    b.set_relief(Gtk.ReliefStyle.NONE)
+    for c in classes:
+        b.get_style_context().add_class(c)
+    return b
+
+
+def take_over(mode):
+    """Liga/desliga: mesmo painel aberto → fecha e sai; outro painel → fecha e segue."""
     try:
         with open(PIDFILE) as fh:
-            pid = int(fh.read().strip())
+            pid_s, _, old_mode = fh.read().strip().partition(" ")
+        pid = int(pid_s)
         with open(f"/proc/{pid}/cmdline", "rb") as fh:
             if b"b1n-quick" not in fh.read():
-                return
+                raise ValueError
         os.kill(pid, signal.SIGTERM)
-        sys.exit(0)
+        if old_mode == mode:
+            sys.exit(0)
     except (OSError, ValueError):
         pass
+    with open(PIDFILE, "w") as fh:
+        fh.write(f"{os.getpid()} {mode}")
 
 
+def pointer_x():
+    """Posição do ponteiro relativa ao monitor focado (coordenadas lógicas)."""
+    try:
+        cx = float(run("hyprctl", "cursorpos").split(",")[0])
+        mons = json.loads(run("hyprctl", "monitors", "-j") or "[]")
+        mon = next((m for m in mons if m.get("focused")), mons[0])
+        scale = mon.get("scale", 1) or 1
+        width = (mon["height"] if mon.get("transform", 0) % 2 else mon["width"]) / scale
+        return cx - mon["x"], width
+    except (ValueError, KeyError, IndexError, StopIteration, TypeError):
+        return None, None
+
+
+# ------------------------------------------------------------- volume e brilho
 def get_volume():
     out = run("wpctl", "get-volume", SINK)          # "Volume: 0.40 [MUTED]"
     try:
-        vol = round(float(out.split()[1]) * 100)
+        return round(float(out.split()[1]) * 100), "MUTED" in out
     except (IndexError, ValueError):
         return None, False
-    return vol, "MUTED" in out
 
 
 def get_brightness():
@@ -109,42 +181,21 @@ def get_brightness():
         return None
 
 
-def pointer_x():
-    """Posição do ponteiro relativa ao monitor focado (coordenadas lógicas)."""
-    try:
-        cx = float(run("hyprctl", "cursorpos").split(",")[0])
-        mons = json.loads(run("hyprctl", "monitors", "-j") or "[]")
-        mon = next((m for m in mons if m.get("focused")), mons[0])
-        width = mon["width"] / mon.get("scale", 1)
-        if mon.get("transform", 0) % 2:
-            width = mon["height"] / mon.get("scale", 1)
-        return cx - mon["x"], width
-    except (ValueError, KeyError, IndexError, StopIteration, TypeError):
-        return None, None
-
-
-def level_icon(icons, value):
-    return icons[min(len(icons) - 1, value * len(icons) // 101)]
-
-
-class Row(Gtk.Box):
+class SliderRow(Gtk.Box):
     def __init__(self, on_icon, on_change):
         super().__init__(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         self.busy = False
         self.on_change = on_change
-        self.button = Gtk.Button()
-        self.button.get_style_context().add_class("icon")
-        self.button.set_relief(Gtk.ReliefStyle.NONE)
+        self.button = flat_button("", "icon")
         if on_icon:
             self.button.connect("clicked", lambda *_: on_icon())
         self.scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
         self.scale.set_draw_value(False)
-        self.scale.set_hexpand(True)
         self.scale.connect("value-changed", self.changed)
-        self.value = Gtk.Label(xalign=1)
-        self.value.get_style_context().add_class("value")
-        for w in (self.button, self.scale, self.value):
-            self.pack_start(w, w is self.scale, w is self.scale, 0)
+        self.value = label("", "value", xalign=1.0)
+        self.pack_start(self.button, False, False, 0)
+        self.pack_start(self.scale, True, True, 0)
+        self.pack_start(self.value, False, False, 0)
 
     def changed(self, scale):
         v = int(scale.get_value())
@@ -163,58 +214,292 @@ class Row(Gtk.Box):
             (ctx.add_class if muted else ctx.remove_class)("muted")
 
 
-class Quick(Gtk.Window):
-    def __init__(self):
+class VolumePanel(Gtk.Box):
+    def __init__(self, popup):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.popup = popup
+        self.pack_start(label("Volume", "title"), False, False, 0)
+        self.row = SliderRow(self.toggle_mute, self.set_volume)
+        self.pack_start(self.row, False, False, 0)
+        self.pack_start(Gtk.Separator(), False, False, 4)
+        more = flat_button("Configurações de som…", "link")
+        more.set_halign(Gtk.Align.START)
+        more.connect("clicked", lambda *_: popup.launch("pavucontrol"))
+        self.pack_start(more, False, False, 0)
+        self.refresh()
+        GLib.timeout_add(800, self.poll)
+
+    def refresh(self):
+        vol, muted = get_volume()
+        if vol is not None:
+            self.row.show_value(min(vol, 100), ICON_MUTE if muted else level_icon(ICON_VOL, vol), muted)
+
+    def set_volume(self, v):
+        run("wpctl", "set-volume", "-l", "1.0", SINK, f"{v / 100:.2f}")
+        if v > 0 and get_volume()[1]:
+            run("wpctl", "set-mute", SINK, "0")
+        self.refresh()
+
+    def toggle_mute(self):
+        run("wpctl", "set-mute", SINK, "toggle")
+        self.refresh()
+
+    def poll(self):                       # acompanha as teclas de volume
+        if not self.row.scale.has_grab():
+            self.refresh()
+        return True
+
+
+class BrightnessPanel(Gtk.Box):
+    def __init__(self, popup):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.pack_start(label("Brilho da tela", "title"), False, False, 0)
+        self.row = SliderRow(None, self.set_brightness)
+        self.pack_start(self.row, False, False, 0)
+        self.refresh()
+        GLib.timeout_add(800, self.poll)
+
+    def refresh(self):
+        b = get_brightness()
+        if b is not None:
+            self.row.show_value(b, level_icon(ICON_SUN, b))
+
+    def set_brightness(self, v):
+        run("brightnessctl", "-q", "-c", "backlight", "set", f"{max(v, 1)}%")
+        self.row.button.set_label(level_icon(ICON_SUN, v))
+
+    def poll(self):                       # acompanha F5/F6
+        if not self.row.scale.has_grab():
+            b = get_brightness()
+            if b is not None and b != int(self.row.scale.get_value()):
+                self.refresh()
+        return True
+
+
+# ------------------------------------------------------------------ Bluetooth
+def bt_powered():
+    out = run("bluetoothctl", "show")
+    if not out or "No default controller" in out:
+        return None
+    return bool(re.search(r"Powered:\s*yes", out))
+
+
+def bt_devices(which=None):
+    """[(mac, nome)] de `bluetoothctl devices [Paired|Connected]`."""
+    args = ["bluetoothctl", "devices"] + ([which] if which else [])
+    found = []
+    for line in run(*args).splitlines():
+        parts = line.split(" ", 2)
+        if len(parts) >= 2 and parts[0] == "Device":
+            name = parts[2] if len(parts) > 2 else parts[1]
+            found.append((parts[1], name))
+    return found
+
+
+def bt_info(mac):
+    out = run("bluetoothctl", "info", mac)
+    icon = re.search(r"Icon:\s*(\S+)", out)
+    battery = re.search(r"Battery Percentage:.*\((\d+)\)", out)
+    return {
+        "connected": bool(re.search(r"Connected:\s*yes", out)),
+        "icon": icon.group(1) if icon else "",
+        "battery": int(battery.group(1)) if battery else None,
+    }
+
+
+class BluetoothPanel(Gtk.Box):
+    def __init__(self, popup):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.popup = popup
+        self.scanning = False
+
+        head = Gtk.Box(spacing=8)
+        head.pack_start(label(ICON_BT, "icon"), False, False, 0)
+        head.pack_start(label("Bluetooth", "heading"), True, True, 0)
+        self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.switch_handler = self.switch.connect("notify::active", self.on_switch)
+        head.pack_start(self.switch, False, False, 2)
+        self.pack_start(head, False, False, 0)
+
+        self.status = label("", "dim")
+        self.status.set_margin_start(4)
+        self.status.set_no_show_all(True)
+        self.pack_start(self.status, False, False, 0)
+
+        self.pack_start(Gtk.Separator(), False, False, 4)
+        self.paired_title = label("Meus dispositivos", "title")
+        self.pack_start(self.paired_title, False, False, 0)
+        self.paired = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.pack_start(self.paired, False, False, 0)
+
+        self.found_title = label("Disponíveis", "title")
+        self.found_title.set_no_show_all(True)
+        self.pack_start(self.found_title, False, False, 0)
+        self.found = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.pack_start(self.found, False, False, 0)
+
+        self.pack_start(Gtk.Separator(), False, False, 4)
+        actions = Gtk.Box(spacing=0)
+        self.scan_btn = flat_button("Procurar dispositivos", "link")
+        self.scan_btn.connect("clicked", self.scan)
+        actions.pack_start(self.scan_btn, False, False, 0)
+        more = flat_button("Configurações…", "link")
+        more.connect("clicked", lambda *_: popup.launch("blueman-manager"))
+        actions.pack_end(more, False, False, 0)
+        self.pack_start(actions, False, False, 0)
+
+        self.reload()
+
+    # --- estado geral
+    def say(self, text, cls="dim"):
+        ctx = self.status.get_style_context()
+        for c in ("dim", "ok", "err"):
+            ctx.remove_class(c)
+        ctx.add_class(cls)
+        self.status.set_text(text)
+        self.status.set_visible(bool(text))
+
+    def reload(self):
+        def work():
+            powered = bt_powered()
+            devs = []
+            if powered:
+                for mac, name in bt_devices("Paired"):
+                    devs.append((mac, name, bt_info(mac)))
+            return powered, devs
+        background(work, self.show_state)
+
+    def show_state(self, state):
+        powered, devs = state
+        self.switch.handler_block(self.switch_handler)
+        self.switch.set_active(bool(powered))
+        self.switch.set_sensitive(powered is not None)
+        self.switch.handler_unblock(self.switch_handler)
+        for box in (self.paired, self.found):
+            for child in box.get_children():
+                child.destroy()
+        self.found_title.hide()
+        self.scan_btn.set_sensitive(bool(powered))
+        if powered is None:
+            self.say("Nenhum adaptador Bluetooth encontrado.", "err")
+        elif not powered:
+            self.say("Desligado.")
+        else:
+            self.say("")
+        self.paired_title.set_visible(bool(powered))
+        if powered and not devs:
+            self.paired.pack_start(label("Nenhum pareado ainda — use Procurar.", "dim"), False, False, 4)
+        for mac, name, info in sorted(devs, key=lambda d: not d[2]["connected"]):
+            self.paired.pack_start(self.device_row(mac, name, info, paired=True), False, False, 0)
+        self.show_all()
+
+    def on_switch(self, switch, _param):
+        on = switch.get_active()
+        self.say("Ligando…" if on else "Desligando…")
+
+        def work():
+            if on:
+                run("rfkill", "unblock", "bluetooth")
+            run("bluetoothctl", "power", "on" if on else "off", timeout=6)
+        background(work, lambda _r: self.reload())
+
+    # --- dispositivos
+    def device_row(self, mac, name, info, paired):
+        box = Gtk.Box(spacing=8)
+        box.pack_start(label(ICON_BT_DEVICE.get(info.get("icon", ""), ICON_BT), "icon"), False, False, 0)
+        box.pack_start(label(name, "name"), True, True, 0)
+        if info.get("connected"):
+            extra = "Conectado" + (f" · {info['battery']}%" if info.get("battery") is not None else "")
+            box.pack_end(label(extra, "ok"), False, False, 4)
+        elif not paired:
+            box.pack_end(label("Parear", "dim"), False, False, 4)
+        row = flat_button(box, "device")
+        if info.get("connected"):
+            row.get_style_context().add_class("connected")
+        row.set_tooltip_text(mac)
+        row.connect("clicked", lambda *_: self.activate(mac, name, info, paired))
+        return row
+
+    def activate(self, mac, name, info, paired):
+        if info.get("connected"):
+            self.say(f"Desconectando {name}…")
+            background(lambda: run("bluetoothctl", "disconnect", mac, timeout=10),
+                       lambda _r: self.reload())
+            return
+        self.say(f"Conectando {name}…" if paired else f"Pareando {name}…")
+
+        def work():
+            if not paired:
+                out = run("bluetoothctl", "pair", mac, timeout=30)
+                if "successful" not in out and "AlreadyExists" not in out:
+                    return False
+                run("bluetoothctl", "trust", mac)
+            return "successful" in run("bluetoothctl", "connect", mac, timeout=15)
+
+        def done(ok):
+            self.reload()
+            if not ok:
+                GLib.timeout_add(600, lambda: self.say(f"Não foi possível conectar {name}.", "err") and False)
+        background(work, done)
+
+    def scan(self, *_):
+        if self.scanning:
+            return
+        self.scanning = True
+        self.scan_btn.set_label("Procurando…")
+        self.say("Deixe o aparelho em modo de pareamento.")
+        self.popup.keep_open(True)
+
+        def work():
+            run("bluetoothctl", "--timeout", "8", "scan", "on", timeout=12)
+            paired = {mac for mac, _ in bt_devices("Paired")}
+            return [(mac, name) for mac, name in bt_devices()
+                    if mac not in paired and not MAC_RE.match(name.strip())]
+
+        def done(found):
+            self.scanning = False
+            self.popup.keep_open(False)
+            self.scan_btn.set_label("Procurar de novo")
+            for child in self.found.get_children():
+                child.destroy()
+            self.found_title.set_visible(True)
+            if not found:
+                self.found.pack_start(label("Nada encontrado por perto.", "dim"), False, False, 4)
+            for mac, name in found[:8]:
+                self.found.pack_start(self.device_row(mac, name, {}, paired=False), False, False, 0)
+            self.say("")
+            self.show_all()
+        background(work, done)
+
+
+# ------------------------------------------------------------------ o painel
+class Popup(Gtk.Window):
+    PANELS = {"volume": VolumePanel, "brightness": BrightnessPanel, "bluetooth": BluetoothPanel}
+
+    def __init__(self, mode):
         super().__init__(title="b1n-quick")
-        self.set_default_size(WIDTH, -1)
+        self.width = WIDTH[mode]
+        self.set_default_size(self.width, -1)
         self.set_decorated(False)
         self.set_resizable(False)
-        self.inside = False
         self.close_timer = 0
+        self.busy = False
+        self.started = GLib.get_monotonic_time()
         self.setup_layer()
 
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        box.set_border_width(10)
-        self.add(box)
-
-        vol, _ = get_volume()
-        if vol is not None:
-            box.pack_start(self.title("Volume"), False, False, 0)
-            self.vol = Row(self.toggle_mute, self.set_volume)
-            box.pack_start(self.vol, False, False, 0)
-            self.refresh_volume()
-        else:
-            self.vol = None
-
-        bri = get_brightness()
-        if bri is not None:
-            if self.vol:
-                box.pack_start(Gtk.Separator(), False, False, 4)
-            box.pack_start(self.title("Brilho"), False, False, 0)
-            self.bri = Row(None, self.set_brightness)
-            box.pack_start(self.bri, False, False, 0)
-            self.bri.show_value(bri, level_icon(ICON_SUN, bri))
-        else:
-            self.bri = None
-
-        box.pack_start(Gtk.Separator(), False, False, 4)
-        more = Gtk.Button(label="Configurações de som…")
-        more.get_style_context().add_class("link")
-        more.set_relief(Gtk.ReliefStyle.NONE)
-        more.set_halign(Gtk.Align.START)
-        more.connect("clicked", self.open_mixer)
-        box.pack_start(more, False, False, 0)
+        frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        frame.set_border_width(10)
+        frame.pack_start(self.PANELS[mode](self), False, False, 0)
+        self.add(frame)
 
         self.connect("key-press-event", self.on_key)
-        self.started = GLib.get_monotonic_time()
         self.connect("focus-out-event", self.on_focus_out)
         self.connect("enter-notify-event", self.on_enter)
         self.connect("leave-notify-event", self.on_leave)
         self.arm_close(6000)                       # fecha sozinho se ninguém mexer
-        GLib.timeout_add(800, self.poll)           # acompanha teclas de volume/brilho
 
-    # --- posição: camada sobre tudo, logo abaixo da barra, centrada no clique
     def setup_layer(self):
+        """Camada sobre tudo, logo abaixo da barra, centrada no clique."""
         if GtkLayerShell is None or not GtkLayerShell.is_supported():
             return
         GtkLayerShell.init_for_window(self)
@@ -224,7 +509,7 @@ class Quick(Gtk.Window):
         GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, BAR_BOTTOM)
         x, screen_w = pointer_x()
         if x is not None:
-            left = int(max(8, min(screen_w - WIDTH - 8, x - WIDTH / 2)))
+            left = int(max(8, min(screen_w - self.width - 8, x - self.width / 2)))
             GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
             GtkLayerShell.set_margin(self, GtkLayerShell.Edge.LEFT, left)
         else:
@@ -235,66 +520,36 @@ class Quick(Gtk.Window):
         except AttributeError:
             GtkLayerShell.set_keyboard_interactivity(self, True)
 
-    @staticmethod
-    def title(text):
-        label = Gtk.Label(label=text, xalign=0)
-        label.get_style_context().add_class("title")
-        label.set_margin_start(4)
-        return label
-
-    # --- volume
-    def refresh_volume(self):
-        vol, muted = get_volume()
-        if vol is not None and self.vol:
-            icon = ICON_MUTE if muted else level_icon(ICON_VOL, vol)
-            self.vol.show_value(min(vol, 100), icon, muted)
-
-    def set_volume(self, v):
-        run("wpctl", "set-volume", "-l", "1.0", SINK, f"{v / 100:.2f}")
-        _, muted = get_volume()
-        if muted and v > 0:
-            run("wpctl", "set-mute", SINK, "0")
-        self.refresh_volume()
-
-    def toggle_mute(self):
-        run("wpctl", "set-mute", SINK, "toggle")
-        self.refresh_volume()
-
-    # --- brilho
-    def set_brightness(self, v):
-        run("brightnessctl", "-q", "-c", "backlight", "set", f"{max(v, 1)}%")
-        self.bri.button.set_label(level_icon(ICON_SUN, v))
-
-    def poll(self):
-        if not self.vol or not self.vol.scale.has_grab():
-            self.refresh_volume()
-        if self.bri and not self.bri.scale.has_grab():
-            b = get_brightness()
-            if b is not None and b != int(self.bri.scale.get_value()):
-                self.bri.show_value(b, level_icon(ICON_SUN, b))
-        return True
-
-    def open_mixer(self, *_):
-        subprocess.Popen(["pavucontrol"], start_new_session=True,
+    def launch(self, *cmd):
+        subprocess.Popen(cmd, start_new_session=True,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.quit()
 
-    # --- fechar
+    def keep_open(self, busy):
+        """Durante uma busca de Bluetooth o painel não fecha sozinho."""
+        self.busy = busy
+        if busy and self.close_timer:
+            GLib.source_remove(self.close_timer)
+            self.close_timer = 0
+
     def arm_close(self, ms):
         if self.close_timer:
             GLib.source_remove(self.close_timer)
-        self.close_timer = GLib.timeout_add(ms, self.quit)
+        self.close_timer = GLib.timeout_add(ms, self.auto_close)
+
+    def auto_close(self):
+        self.close_timer = 0
+        if not self.busy:
+            self.quit()
+        return False
 
     def on_enter(self, _w, event):
-        if event.detail != Gdk.NotifyType.INFERIOR:
-            self.inside = True
-            if self.close_timer:
-                GLib.source_remove(self.close_timer)
-                self.close_timer = 0
+        if event.detail != Gdk.NotifyType.INFERIOR and self.close_timer:
+            GLib.source_remove(self.close_timer)
+            self.close_timer = 0
 
     def on_leave(self, _w, event):
         if event.detail != Gdk.NotifyType.INFERIOR:
-            self.inside = False
             self.arm_close(1500)
 
     def on_focus_out(self, *_):
@@ -312,21 +567,24 @@ class Quick(Gtk.Window):
 
 
 def main():
-    toggle_existing()
-    with open(PIDFILE, "w") as fh:
-        fh.write(str(os.getpid()))
+    mode = sys.argv[1] if len(sys.argv) > 1 else "volume"
+    if mode not in MODES:
+        sys.exit(f"uso: b1n-quick {{{'|'.join(MODES)}}}")
+    take_over(mode)
     signal.signal(signal.SIGTERM, lambda *_: Gtk.main_quit())
     provider = Gtk.CssProvider()
     provider.load_from_data(CSS)
     Gtk.StyleContext.add_provider_for_screen(
         Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-    win = Quick()
+    win = Popup(mode)
     win.show_all()
     try:
         Gtk.main()
     finally:
         try:
-            os.remove(PIDFILE)
+            with open(PIDFILE) as fh:
+                if fh.read().split(" ")[0] == str(os.getpid()):
+                    os.remove(PIDFILE)
         except OSError:
             pass
 

@@ -13,7 +13,8 @@ Você roda **um script** a partir da ISO oficial do Arch e ele faz o resto:
 | Snapshots | **snapper + snap-pac**: snapshot antes e depois de todo `pacman`, 15 guardados |
 | Login | greetd + tuigreet (texto, âmbar/ciano) → Hyprland |
 | Desktop | Hyprland 0.57 (config em Lua) · Waybar · nwg-dock · fuzzel (rofi de reserva) · swaync · hyprlock · kitty · Nautilus |
-| Sistema | NetworkManager · PipeWire · Bluetooth (blueman) · perfis de energia · gnome-keyring · portais (compartilhar tela no Meet) |
+| Sistema | NetworkManager · PipeWire · Bluetooth · perfis de energia · gnome-keyring · portais (compartilhar tela no Meet) |
+| Barra | Waybar em ilhas · painéis rápidos de volume, brilho e Bluetooth ao clicar nos ícones (b1n-quick) · música tocando |
 | Apps (oficiais) | Firefox · DBeaver · Wireshark · qBittorrent |
 | Apps (AUR) | Google Chrome · VS Code · HopToDesk · ícones Kora |
 | Apps (Flathub) | Discord · Teams · Whatsie · Spotify · Telegram · OBS |
